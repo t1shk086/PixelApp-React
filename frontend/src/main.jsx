@@ -3368,6 +3368,54 @@ function App(){
   window.addEventListener('focus',focus);
   return()=>{live=false;window.removeEventListener('focus',focus)};
  },[key,current,modal]);
+ // P99.88: The Home summary has its own verified Neon snapshot. Refresh it
+ // on returning from trip details, not only when the browser gets window focus.
+ // Otherwise a freshly saved expense can appear inside the trip while Home
+ // keeps displaying an older amount from an earlier verified read.
+ const p9988PreviousTrip=useRef(null);
+ useEffect(()=>{
+  const previous=p9988PreviousTrip.current;
+  p9988PreviousTrip.current=current;
+  if(!key||current||!previous)return;
+  const id=previous;
+  let cancelled=false;
+  const isCanary=id===p963CanaryId;
+  const isTest=id===newTestTripId;
+  const isActive=p980Sources.active.includes(id);
+  if(!isCanary&&!isTest&&!isActive)return;
+  // Never silently fall back to the Drive figure while Neon is being checked.
+  const checking={status:'checking',data:null,message:''};
+  if(isActive)setP980Sources(old=>({...old,homes:{...old.homes,[id]:checking}}));
+  else if(isCanary)setP965Home(checking);
+  else setP974TestHome(checking);
+  const refresh=async()=>{
+   try{
+    const d=await managedRead(id,true);
+    if(!d?.ok||d.trip_id!==id||d.records?.settings?.length!==1||!Array.isArray(d.records?.expenses)||!Array.isArray(d.records?.budgets))throw Error('Neon не потвърди актуалните данни.');
+    if(isActive&&(d.source_mode!=='neon_primary_active'||d.production_switched!==true||d.write_enabled!==true))throw Error('Неактивен основен източник.');
+    if(isCanary&&!isActive&&(!['verified_pre_cutover','neon_primary_read_only','neon_primary_active'].includes(d.source_mode)||d.production_switched!==Boolean(d.write_enabled)))throw Error('Непотвърден източник.');
+    if(isTest&&d.write_enabled!==true)throw Error('Неактивно тестово пътуване.');
+    const expenses=d.records.expenses,budgets=d.records.budgets;
+    const spent=expenses.filter(r=>r.type==='expense'||r.type==='deposit').reduce((sum,r)=>sum+(Number(r.amount)||0),0);
+    const global=budgets.filter(r=>r.category==='__GLOBAL__').reduce((sum,r)=>sum+(Number(r.budget)||0),0);
+    const budget=global>0?global:budgets.filter(r=>r.category!=='__GLOBAL__').reduce((sum,r)=>sum+(Number(r.budget)||0),0);
+    if(!Number.isFinite(spent)||!Number.isFinite(budget))throw Error('Невалидни финансови стойности.');
+    if(cancelled)return;
+    const verified={status:'verified',data:{spent,budget,settings:d.records.settings[0]},message:''};
+    if(isActive)setP980Sources(old=>({...old,homes:{...old.homes,[id]:verified}}));
+    else if(isCanary)setP965Home(verified);
+    else setP974TestHome(verified);
+   }catch(err){
+    if(cancelled)return;
+    const blocked={status:'blocked',data:null,message:String(err.message||err)};
+    if(isActive)setP980Sources(old=>({...old,homes:{...old.homes,[id]:blocked}}));
+    else if(isCanary)setP965Home(blocked);
+    else setP974TestHome(blocked);
+   }
+  };
+  void refresh();
+  return()=>{cancelled=true};
+ },[key,current,p980Sources.active.join('|')]);
  // P98.3: the total on Home must not come from a legacy Drive dashboard
  // once the test trip or a real trip has an authoritative Neon snapshot.
  // Unverified Neon sources render an indeterminate total, never stale Drive money.
