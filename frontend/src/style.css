@@ -2959,3 +2959,44 @@ html[data-pixelapp-skin="standard"] .travel-card:has(> .p35-fuel-summary),
 html[data-pixelapp-skin="standard"] .travel-card:has(> .fuel-history-card) {
   background:linear-gradient(150deg,#142633,#0e1c29)!important;
 }
+
+/* P99.89 — Expanded expense categories share a single continuous card surface.
+   Only non-standard skins. Removes mismatched nested gradients / clipped seams.
+   No changes to filtering, expense actions, totals or standard blue theme. */
+html[data-pixelapp-skin]:not([data-pixelapp-skin="standard"]) .travel-detail .p29-category-card {
+  background:var(--skin-surface2,#152737)!important;
+  background-image:none!important;
+  border-color:var(--skin-border,#405668)!important;
+  overflow:hidden;
+  isolation:isolate;
+}
+html[data-pixelapp-skin]:not([data-pixelapp-skin="standard"]) .travel-detail .p29-category-card > .p29-category-head {
+  background:var(--skin-surface2,#152737)!important;
+  background-image:none!important;
+  color:var(--skin-text,#f4f8fa)!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  margin:0!important;
+}
+html[data-pixelapp-skin]:not([data-pixelapp-skin="standard"]) .travel-detail .p29-category-card > .p29-category-entries {
+  background:var(--skin-surface2,#152737)!important;
+  background-image:none!important;
+  border:0!important;
+  box-shadow:none!important;
+  border-radius:0!important;
+  margin:0!important;
+}
+html[data-pixelapp-skin]:not([data-pixelapp-skin="standard"]) .travel-detail .p29-category-entries > .p29-expense-item {
+  background:transparent!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  border-radius:0!important;
+  border-left:0!important;
+  border-right:0!important;
+  border-top:0!important;
+  border-bottom:1px solid var(--skin-border,#405668)!important;
+}
+html[data-pixelapp-skin]:not([data-pixelapp-skin="standard"]) .travel-detail .p29-category-entries > .p29-expense-item:last-child {
+  border-bottom:0!important;
+}
