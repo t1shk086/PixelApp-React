@@ -3047,3 +3047,20 @@ html[data-pixelapp-skin="slate"] .task47-headicon {
   border-color:#c3dce2!important;
   color:#286f7f!important;
 }
+
+/* P99.93 — Slate Light only. Give the latest activity icon and badge the same
+   subdued, pale surfaces as the nearby overview tiles. Other skins untouched. */
+html[data-pixelapp-skin="slate"] .p38-latest .p38-latest-icon {
+  background:#e4edf4!important;
+  background-image:none!important;
+  border:1px solid #b6c8d4!important;
+  box-shadow:none!important;
+  color:#2b576d!important;
+}
+html[data-pixelapp-skin="slate"] .p38-latest .p38-latest-pill {
+  background:#e1ebf2!important;
+  background-image:none!important;
+  border:1px solid #b5c8d4!important;
+  box-shadow:none!important;
+  color:#365669!important;
+}
