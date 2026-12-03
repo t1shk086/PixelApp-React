@@ -3000,3 +3000,23 @@ html[data-pixelapp-skin]:not([data-pixelapp-skin="standard"]) .travel-detail .p2
 html[data-pixelapp-skin]:not([data-pixelapp-skin="standard"]) .travel-detail .p29-category-entries > .p29-expense-item:last-child {
   border-bottom:0!important;
 }
+
+/* P99.91 — Gentle category/expense separation while preserving the seamless
+   P99.89 expanded-card layout. Non-standard skins only; paint changes only. */
+html[data-pixelapp-skin]:not([data-pixelapp-skin="standard"]) .travel-detail .p29-category-card > .p29-category-head {
+  background:color-mix(in srgb, var(--skin-surface2,#152737) 89%, var(--skin-text,#f4f8fa) 11%)!important;
+  background-image:none!important;
+  border-bottom:1px solid var(--skin-border,#405668)!important;
+  box-shadow:none!important;
+}
+html[data-pixelapp-skin]:not([data-pixelapp-skin="standard"]) .travel-detail .p29-category-card > .p29-category-entries {
+  background:var(--skin-surface2,#152737)!important;
+  background-image:none!important;
+  box-shadow:none!important;
+}
+/* Do not turn individual expense rows back into tiles or introduce gaps. */
+html[data-pixelapp-skin]:not([data-pixelapp-skin="standard"]) .travel-detail .p29-category-card > .p29-category-entries > .p29-expense-item {
+  background:transparent!important;
+  background-image:none!important;
+  box-shadow:none!important;
+}
