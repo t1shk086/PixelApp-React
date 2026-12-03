@@ -3064,3 +3064,38 @@ html[data-pixelapp-skin="slate"] .p38-latest .p38-latest-pill {
   box-shadow:none!important;
   color:#365669!important;
 }
+
+
+/* P99.94 — Slate Light only: keep the trip settings modal's inner cards
+   on a readable light surface. The other skins and all form behavior stay intact. */
+html[data-pixelapp-skin="slate"] .p21-dialog .p21-section {
+  background:linear-gradient(155deg,#f9fcfe 0%,#e9f1f6 100%)!important;
+  background-image:linear-gradient(155deg,#f9fcfe 0%,#e9f1f6 100%)!important;
+  border-color:#b3c7d4!important;
+  color:#263d4c!important;
+  box-shadow:inset 0 1px 0 #ffffff,0 5px 15px #29495e12!important;
+}
+html[data-pixelapp-skin="slate"] .p21-dialog .p21-section h4,
+html[data-pixelapp-skin="slate"] .p21-dialog .p21-section p,
+html[data-pixelapp-skin="slate"] .p21-dialog .p21-section b,
+html[data-pixelapp-skin="slate"] .p21-dialog .p21-section strong,
+html[data-pixelapp-skin="slate"] .p21-dialog .p21-section label,
+html[data-pixelapp-skin="slate"] .p21-dialog .p21-section .p22-check {
+  color:#263d4c!important;
+}
+html[data-pixelapp-skin="slate"] .p21-dialog .p21-section :is(.muted,.p31-manual-head small) {
+  color:#536b7b!important;
+  opacity:1!important;
+}
+html[data-pixelapp-skin="slate"] .p21-dialog .p21-section :is(input:not([type="checkbox"]),select) {
+  background:#ffffff!important;
+  color:#263d4c!important;
+  border-color:#afc2cf!important;
+}
+html[data-pixelapp-skin="slate"] .p21-dialog .p21-section input::placeholder {
+  color:#738999!important;
+  opacity:1!important;
+}
+html[data-pixelapp-skin="slate"] .p21-dialog .p21-section .p22-check input[type="checkbox"] {
+  accent-color:#2395a0;
+}
