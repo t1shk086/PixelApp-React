@@ -2960,43 +2960,98 @@ html[data-pixelapp-skin="standard"] .travel-card:has(> .fuel-history-card) {
   background:linear-gradient(150deg,#142633,#0e1c29)!important;
 }
 
-/* P99.89 — Expanded expense categories share a single continuous card surface.
-   Only non-standard skins. Removes mismatched nested gradients / clipped seams.
-   No changes to filtering, expense actions, totals or standard blue theme. */
-html[data-pixelapp-skin]:not([data-pixelapp-skin="standard"]) .travel-detail .p29-category-card {
-  background:var(--skin-surface2,#152737)!important;
-  background-image:none!important;
-  border-color:var(--skin-border,#405668)!important;
-  overflow:hidden;
-  isolation:isolate;
+/* P99.90 — Final travel-eve polish.
+   1) Standard skin: align "Последна активност" and "План и задачи"
+      with the lighter original palette (remove the few overly dark accents).
+   2) Standard skin: add a gentle contrast between expense category header
+      and the expanded rows underneath, matching the cleaner layered look. */
+html[data-pixelapp-skin="standard"] .p38-latest{
+  background:linear-gradient(155deg,#fdfefe 0%,#eef4f8 100%)!important;
+  border-color:#b8cad5!important;
+  box-shadow:0 10px 22px #23445d18,inset 0 1px 0 #ffffff!important;
 }
-html[data-pixelapp-skin]:not([data-pixelapp-skin="standard"]) .travel-detail .p29-category-card > .p29-category-head {
-  background:var(--skin-surface2,#152737)!important;
-  background-image:none!important;
-  color:var(--skin-text,#f4f8fa)!important;
-  border:0!important;
-  border-radius:0!important;
+html[data-pixelapp-skin="standard"] .p38-latest-top,
+html[data-pixelapp-skin="standard"] .p38-latest-text small{
+  color:#718a99!important;
+}
+html[data-pixelapp-skin="standard"] .p38-latest-pill{
+  background:linear-gradient(155deg,#edf5f9,#dfeaf1)!important;
+  border-color:#b6cad6!important;
+  color:#33566a!important;
   box-shadow:none!important;
-  margin:0!important;
 }
-html[data-pixelapp-skin]:not([data-pixelapp-skin="standard"]) .travel-detail .p29-category-card > .p29-category-entries {
-  background:var(--skin-surface2,#152737)!important;
-  background-image:none!important;
-  border:0!important;
-  box-shadow:none!important;
-  border-radius:0!important;
-  margin:0!important;
+html[data-pixelapp-skin="standard"] .p38-latest-icon{
+  background:linear-gradient(155deg,#edf5f9,#dce8ef)!important;
+  border:1px solid #b8ccd8!important;
+  color:#2e6278!important;
 }
-html[data-pixelapp-skin]:not([data-pixelapp-skin="standard"]) .travel-detail .p29-category-entries > .p29-expense-item {
-  background:transparent!important;
-  background-image:none!important;
-  box-shadow:none!important;
-  border-radius:0!important;
-  border-left:0!important;
-  border-right:0!important;
-  border-top:0!important;
-  border-bottom:1px solid var(--skin-border,#405668)!important;
+html[data-pixelapp-skin="standard"] .p38-latest-main>b{
+  color:#2288ad!important;
 }
-html[data-pixelapp-skin]:not([data-pixelapp-skin="standard"]) .travel-detail .p29-category-entries > .p29-expense-item:last-child {
-  border-bottom:0!important;
+
+html[data-pixelapp-skin="standard"] .task47-progress{
+  background:linear-gradient(155deg,#fdfefe 0%,#eef4f8 100%)!important;
+  border-color:#b8cad5!important;
+  box-shadow:0 10px 22px #23445d18,inset 0 1px 0 #ffffff!important;
+}
+html[data-pixelapp-skin="standard"] .task47-headicon{
+  background:linear-gradient(155deg,#edf5f9,#dfeaf1)!important;
+  border-color:#b6cad6!important;
+  color:#356579!important;
+}
+html[data-pixelapp-skin="standard"] .task47-overview strong{
+  color:#264055!important;
+}
+html[data-pixelapp-skin="standard"] .task47-overview>div:first-child>span,
+html[data-pixelapp-skin="standard"] .task47-overview small{
+  color:#6e8797!important;
+  opacity:1!important;
+}
+html[data-pixelapp-skin="standard"] .task47-ring{
+  box-shadow:inset 0 0 0 1px #8fd8d640,0 0 0 1px #4fc7d31c!important;
+}
+html[data-pixelapp-skin="standard"] .task47-ring:before{
+  background:linear-gradient(155deg,#ffffff,#eef4f8)!important;
+}
+html[data-pixelapp-skin="standard"] .task47-ring span{
+  color:#264055!important;
+}
+
+html[data-pixelapp-skin="standard"] .travel-detail .p29-category-card{
+  background:linear-gradient(180deg,#f7fbfe 0%,#edf4f8 100%)!important;
+  border-color:#b5c8d5!important;
+  box-shadow:0 8px 18px #23445d12,inset 0 1px 0 #ffffff!important;
+}
+html[data-pixelapp-skin="standard"] .travel-detail .p29-category-head{
+  background:linear-gradient(155deg,#e3edf4 0%,#d8e6ee 100%)!important;
+  border-bottom:1px solid #c6d5df!important;
+  color:#243848!important;
+}
+html[data-pixelapp-skin="standard"] .travel-detail .p29-category-head:hover{
+  background:linear-gradient(155deg,#dbe7ef 0%,#d0dfe8 100%)!important;
+}
+html[data-pixelapp-skin="standard"] .travel-detail .p29-category-title strong,
+html[data-pixelapp-skin="standard"] .travel-detail .p29-category-value b,
+html[data-pixelapp-skin="standard"] .travel-detail .p29-expense-info strong,
+html[data-pixelapp-skin="standard"] .travel-detail .p29-expense-item>b{
+  color:#263b4b!important;
+}
+html[data-pixelapp-skin="standard"] .travel-detail .p29-category-title small,
+html[data-pixelapp-skin="standard"] .travel-detail .p29-category-value small,
+html[data-pixelapp-skin="standard"] .travel-detail .p29-expense-info small{
+  color:#6d8594!important;
+}
+html[data-pixelapp-skin="standard"] .travel-detail .p29-category-entries{
+  background:linear-gradient(180deg,#ffffff 0%,#f5f9fc 100%)!important;
+}
+html[data-pixelapp-skin="standard"] .travel-detail .p29-expense-item{
+  border-bottom-color:#d4dfe7!important;
+}
+html[data-pixelapp-skin="standard"] .travel-detail .p29-fuel-tag{
+  background:#e7f2f8!important;
+  color:#2f6580!important;
+}
+html[data-pixelapp-skin="standard"] .travel-detail .p29-fuel-tag.full{
+  background:#e4f4eb!important;
+  color:#2f7b56!important;
 }
