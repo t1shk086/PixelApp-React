@@ -3899,8 +3899,9 @@ html[data-pixelapp-skin="standard"] .p9916-library{--places-bg:#192a37;--places-
   const message=(value)=><div className="overlay" onClick={close}><div className="dialog p9041-quick-dialog" onClick={e=>e.stopPropagation()}><div className="dialoghead"><h3>💳 Бърз разход</h3><button type="button" className="ghost" onClick={close}>✕</button></div>{picker}<p className="muted">{value}</p></div></div>;
   if(!active)return message('Няма активно пътуване. Предстоящите пътувания се редактират от самото пътуване.');
   if(p980Sources.status!=='ready'&&active.id!==newTestTripId&&active.id!==p963CanaryId)return message('Проверката на основния източник не е завършена. Обнови приложението, преди да записваш.');
-  if(active.id===p963CanaryId&&!p980Sources.active.includes(active.id))return message('Livigno още няма потвърден режим за запис в Neon. Разходът няма да се изпрати към Drive.');
-  const editor=active.id===newTestTripId||p980Sources.active.includes(active.id)
+  // Livigno is verified directly by NeonQuickExpense's workspace preflight;
+  // do not block it using the stale home-source registry.
+  const editor=active.id===newTestTripId||active.id===p963CanaryId||p980Sources.active.includes(active.id)
    ?<NeonQuickExpense key={active.id} trip={active} tripSelector={picker} request={req} onClose={close} onSaved={async()=>{close();await refreshAfterWrite(active.id)}}/>
    :<TestFinancePreview key={active.id} quickOnly tripSelector={picker} tripName={active.name} carTrip={active.settings?.car_trip==='Да'} onFuelPreflight={()=>req(`/safe/fuel-preflight/${encodeURIComponent(active.id)}`)} onFuelSave={payload=>req(`/safe/fuel/${encodeURIComponent(active.id)}`,'POST',payload)} onClose={close} onPreflight={()=>req(`/safe/trip-finance-preflight/${encodeURIComponent(active.id)}`)} onSave={payload=>req(`/safe/trip-finance/${encodeURIComponent(active.id)}`,'POST',payload)} onSaved={()=>reload()}/>;
   return editor;
