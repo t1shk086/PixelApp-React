@@ -3099,3 +3099,68 @@ html[data-pixelapp-skin="slate"] .p21-dialog .p21-section input::placeholder {
 html[data-pixelapp-skin="slate"] .p21-dialog .p21-section .p22-check input[type="checkbox"] {
   accent-color:#2395a0;
 }
+
+
+/* P99.96 — Slate Light only: expense add/edit modal is rendered in a portal.
+   Unlike the in-trip settings modal, it is attached directly under <body>;
+   therefore its light palette must be scoped to .p9913-dialog itself.
+   No layout, submit, budget, or data operations are changed. */
+html[data-pixelapp-skin="slate"] .p9913-dialog {
+  background:linear-gradient(155deg,#fcfeff 0%,#e9f1f6 100%)!important;
+  background-image:linear-gradient(155deg,#fcfeff 0%,#e9f1f6 100%)!important;
+  color:#263d4b!important;
+  border-color:#a9bfcc!important;
+  box-shadow:0 20px 60px #243d5260,inset 0 1px 0 #ffffff!important;
+}
+html[data-pixelapp-skin="slate"] .p9913-dialog .p9913-head {
+  border-bottom-color:#cfdae3!important;
+}
+html[data-pixelapp-skin="slate"] .p9913-dialog :is(h3,label,b,strong,p) {
+  color:#263d4b!important;
+}
+html[data-pixelapp-skin="slate"] .p9913-dialog :is(.muted,small.muted) {
+  color:#5f7787!important;
+  opacity:1!important;
+}
+html[data-pixelapp-skin="slate"] .p9913-dialog :is(input:not([type="checkbox"]),select) {
+  background:#ffffff!important;
+  background-image:none!important;
+  color:#263d4b!important;
+  border:1px solid #aebfcb!important;
+  box-shadow:inset 0 1px 2px #18364812!important;
+}
+html[data-pixelapp-skin="slate"] .p9913-dialog .p9968-deposit-option {
+  background:#edf4f8!important;
+  border-color:#bfced9!important;
+  color:#263d4b!important;
+}
+html[data-pixelapp-skin="slate"] .p9913-dialog .p9968-deposit-option input[type="checkbox"] {
+  accent-color:#208da0!important;
+}
+html[data-pixelapp-skin="slate"] .p9913-dialog .p9913-close {
+  background:#e9f1f6!important;
+  color:#304c5d!important;
+  border:1px solid #b5c8d4!important;
+  box-shadow:none!important;
+}
+html[data-pixelapp-skin="slate"] .p9913-dialog .p9043-expense-actions {
+  background:transparent!important;
+  background-image:none!important;
+  border:0!important;
+  box-shadow:none!important;
+  padding:0!important;
+}
+html[data-pixelapp-skin="slate"] .p9913-dialog .p9043-expense-actions button[type="submit"] {
+  background:linear-gradient(140deg,#1d839e,#12677e)!important;
+  background-image:linear-gradient(140deg,#1d839e,#12677e)!important;
+  color:#ffffff!important;
+  border:1px solid #12647a!important;
+  box-shadow:0 3px 8px #21566b30!important;
+}
+html[data-pixelapp-skin="slate"] .p9913-dialog .p9043-expense-actions button.ghost {
+  background:#e9f1f6!important;
+  background-image:none!important;
+  color:#294657!important;
+  border:1px solid #aebfcb!important;
+  box-shadow:none!important;
+}

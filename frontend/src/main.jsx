@@ -300,7 +300,7 @@ function hasExpenseChanges(draft){return !!draft&&((draft.newRows||[]).length>0|
 
 // Budget insight panel: follows Streamlit's daily-pace exclusions and calendar logic.
 function BudgetInsights({rows,settings,budgetTotal,globalBudget,budgetEntries,budgetScopedCosts,allCosts,byCat,onEdit}) {
- const validDate=value=>{const m=String(value||'').match(/^(\d{2})\.(\d{2})\.(\d{4})/);if(m){const d=new Date(+m[3],+m[2]-1,+m[1]);return d.getFullYear()===+m[3]&&d.getMonth()===+m[2]-1?d:null}const iso=String(value||'').match(/^(\d{4})-(\d{2})-(\d{2})/);if(iso){const d=new Date(+iso[1],+iso[2]-1,+iso[3]);return d.getFullYear()===+iso[1]&&d.getMonth()===+iso[2]-1?d:null}return null};
+ const validDate=value=>{const m=String(value||'').match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})(?!\d)/);if(m){const d=new Date(+m[3],+m[2]-1,+m[1]);return d.getFullYear()===+m[3]&&d.getMonth()===+m[2]-1?d:null}const iso=String(value||'').match(/^(\d{4})-(\d{2})-(\d{2})/);if(iso){const d=new Date(+iso[1],+iso[2]-1,+iso[3]);return d.getFullYear()===+iso[1]&&d.getMonth()===+iso[2]-1?d:null}return null};
  const start=validDate(settings.start_date),end=validDate(settings.end_date);
  const today=new Date();today.setHours(0,0,0,0);
  const calendarOk=!!(start&&end&&end>=start);
