@@ -350,7 +350,9 @@ function BudgetInsights({rows,settings,budgetTotal,globalBudget,budgetEntries,bu
 const p100CoverCache=new Map();
 const p100CoverPending=new Map();
 const p100CoverGeneration=new Map();
+const p100CoverCropCache=new Map();
 function p100CoverInvalidate(tripId){
+ p100CoverCropCache.delete(String(tripId));
  const prefix=String(tripId)+'|';
  for(const key of [...p100CoverCache.keys(),...p100CoverPending.keys()]){
   if(!key.startsWith(prefix))continue;
@@ -364,8 +366,12 @@ function TripCover({tripId,authHeaders,revision=0,emoji='🏔️'}){
  const auth=authHeaders?.Authorization||authHeaders?.['X-API-Key']||'';
  const cacheKey=String(tripId)+'|'+auth;
  const [url,setUrl]=useState(()=>p100CoverCache.get(cacheKey)||'');
+ const [crop,setCrop]=useState(()=>p100CoverCropCache.get(String(tripId))||{x:50,y:50,zoom:1});
  useEffect(()=>{
   let active=true;
+  const existingCrop=p100CoverCropCache.get(String(tripId));
+  if(existingCrop)setCrop(existingCrop);
+  else fetch(`${apiBase}/safe/trip-cover/${encodeURIComponent(tripId)}`,{headers:authHeaders,cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{if(data&&active){const next={x:data.x??50,y:data.y??50,zoom:data.zoom??1};p100CoverCropCache.set(String(tripId),next);setCrop(next)}}).catch(()=>{});
   const cached=p100CoverCache.get(cacheKey);
   setUrl(cached||'');
   if(cached)return()=>{active=false};
@@ -385,7 +391,7 @@ function TripCover({tripId,authHeaders,revision=0,emoji='🏔️'}){
   p100CoverPending.get(cacheKey).then(u=>{if(active)setUrl(u)});
   return()=>{active=false};
  },[cacheKey,revision]);
- return <span className="p9999-art" aria-hidden="true">{url?<img className="p100-cover-image" src={url} alt=""/>:emoji}</span>;
+ return <span className="p9999-art" aria-hidden="true">{url?<img className="p100-cover-image" src={url} alt="" style={{objectPosition:`${crop.x}% ${crop.y}%`,transform:`scale(${crop.zoom})`,transformOrigin:`${crop.x}% ${crop.y}%`}}/>:emoji}</span>;
 }
 
 // Reduce large phone photos before upload; originals on the device remain unchanged.
@@ -413,6 +419,8 @@ async function p100PreparePhoto(file){
 // P91: Gallery is loaded only when its tab opens. Images are never cached in app state/storage.
 function TripGallery({tripId,authHeaders,onCoverChanged}){
  const [photos,setPhotos]=useState([]),[urls,setUrls]=useState({}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[selected,setSelected]=useState(null),[visibleCount,setVisibleCount]=useState(18),[coverId,setCoverId]=useState('');
+ const [cropEditor,setCropEditor]=useState(false),[crop,setCrop]=useState({x:50,y:50,zoom:1});
+ const cropDrag=useRef(null);
  const urlsRef=useRef({});
  const selectedIndex=selected?photos.findIndex(p=>p.id===selected.id):-1;
  const showAt=(index)=>{if(index<0||index>=photos.length)return;setSelected(photos[index]);if(index>=visibleCount)setVisibleCount(n=>Math.max(n,index+1));};
@@ -422,10 +430,10 @@ function TripGallery({tripId,authHeaders,onCoverChanged}){
   try{
    const r=await fetch(base,{headers:authHeaders,cache:'no-store'});
    if(!r.ok)throw Error(`Не може да се зареди галерията (${r.status}).`);
-   const data=await r.json();setPhotos(data.photos||[]);try{const cr=await fetch(`${apiBase}/safe/trip-cover/${encodeURIComponent(tripId)}`,{headers:authHeaders});if(cr.ok)setCoverId((await cr.json()).photo_id||'')}catch(_){}
+   const data=await r.json();setPhotos(data.photos||[]);try{const cr=await fetch(`${apiBase}/safe/trip-cover/${encodeURIComponent(tripId)}`,{headers:authHeaders});if(cr.ok){const info=await cr.json();setCoverId(info.photo_id||'');if(info.photo_id)p100CoverCropCache.set(String(tripId),{x:info.x??50,y:info.y??50,zoom:info.zoom??1})}}catch(_){}
   }catch(e){setError(String(e.message||e))}finally{setBusy(false)}
  };
- useEffect(()=>{setPhotos([]);setVisibleCount(18);setSelected(null);load();return()=>{Object.values(urlsRef.current).forEach(u=>URL.revokeObjectURL(u));urlsRef.current={}}},[tripId]);
+ useEffect(()=>{setPhotos([]);setVisibleCount(18);setSelected(null);setCropEditor(false);load();return()=>{Object.values(urlsRef.current).forEach(u=>URL.revokeObjectURL(u));urlsRef.current={}}},[tripId]);
  useEffect(()=>{let active=true;
   const stale=Object.keys(urlsRef.current).filter(id=>!photos.some(p=>p.id===id));
   stale.forEach(id=>{URL.revokeObjectURL(urlsRef.current[id]);delete urlsRef.current[id]});
@@ -486,7 +494,19 @@ function TripGallery({tripId,authHeaders,onCoverChanged}){
       {urls[selected.id]?<img src={urls[selected.id]} alt={`Снимка ${selectedIndex+1}`}/>:<p>Зареждам снимката…</p>}
      </div>
      <nav className="gallery-p91-viewer-nav" aria-label="Смяна на снимка"><button type="button" disabled={selectedIndex<=0} onClick={()=>showAt(selectedIndex-1)} aria-label="Предишна снимка">‹</button><span>{selectedIndex+1} / {photos.length}</span><button type="button" disabled={selectedIndex>=photos.length-1} onClick={()=>showAt(selectedIndex+1)} aria-label="Следваща снимка">›</button></nav>
-     <div className="p100-cover-actions"><button type="button" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{const r=await fetch(`${apiBase}/safe/trip-cover/${encodeURIComponent(tripId)}`,{method:'POST',headers:{...authHeaders,'Content-Type':'application/json'},body:JSON.stringify({photo_id:selected.id})});if(!r.ok)throw Error('Неуспешен избор на корица');setCoverId(selected.id);p100CoverInvalidate(tripId);onCoverChanged?.()}catch(e){setError(String(e.message||e))}finally{setBusy(false)}}}>{coverId===selected.id?'✓ Избрана корица':'🖼️ Използвай за корица'}</button>{coverId===selected.id&&<button type="button" disabled={busy} onClick={async()=>{setBusy(true);try{const r=await fetch(`${apiBase}/safe/trip-cover/${encodeURIComponent(tripId)}`,{method:'DELETE',headers:authHeaders});if(!r.ok)throw Error('Неуспешно премахване');setCoverId('');p100CoverInvalidate(tripId);onCoverChanged?.()}catch(e){setError(String(e.message||e))}finally{setBusy(false)}}}>Премахни корицата</button>}</div>
+     <div className="p100-cover-actions" onClick={e=>e.stopPropagation()}><button type="button" disabled={busy} onClick={()=>{const existing=coverId===selected.id?p100CoverCropCache.get(String(tripId)):null;setCrop(existing||{x:50,y:50,zoom:1});setCropEditor(true)}}>{coverId===selected.id?'✂️ Нагласи корицата':'🖼️ Използвай за корица'}</button>{coverId===selected.id&&<button type="button" disabled={busy} onClick={async()=>{setBusy(true);try{const r=await fetch(`${apiBase}/safe/trip-cover/${encodeURIComponent(tripId)}`,{method:'DELETE',headers:authHeaders});if(!r.ok)throw Error('Неуспешно премахване');setCoverId('');p100CoverInvalidate(tripId);onCoverChanged?.()}catch(e){setError(String(e.message||e))}finally{setBusy(false)}}}>Премахни корицата</button>}</div>
+     {cropEditor&&<div className="p1005-editor" role="dialog" aria-modal="true" aria-label="Нагласи корицата" onClick={e=>e.stopPropagation()}>
+      <div className="p1005-editor-panel">
+       <div className="p1005-editor-head"><strong>Нагласи корицата</strong><button type="button" onClick={()=>setCropEditor(false)}>✕</button></div>
+       <p>Премести снимката с пръст и нагласи увеличението.</p>
+       <div className="p1005-crop-frame" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);cropDrag.current={x:e.clientX,y:e.clientY,startX:crop.x,startY:crop.y}}} onPointerMove={e=>{if(!cropDrag.current)return;const rect=e.currentTarget.getBoundingClientRect();const d=cropDrag.current;setCrop(v=>({...v,x:Math.max(0,Math.min(100,d.startX-(e.clientX-d.x)/rect.width*100/v.zoom)),y:Math.max(0,Math.min(100,d.startY-(e.clientY-d.y)/rect.height*100/v.zoom))}))}} onPointerUp={()=>{cropDrag.current=null}} onPointerCancel={()=>{cropDrag.current=null}}>
+        {urls[selected.id]&&<img draggable="false" src={urls[selected.id]} alt="Преглед на корицата" style={{objectPosition:`${crop.x}% ${crop.y}%`,transform:`scale(${crop.zoom})`,transformOrigin:`${crop.x}% ${crop.y}%`}}/>}
+       </div>
+       <label className="p1005-zoom">Увеличение <input type="range" min="1" max="3" step=".05" value={crop.zoom} onChange={e=>setCrop(v=>({...v,zoom:Number(e.target.value)}))}/><span>{crop.zoom.toFixed(2)}×</span></label>
+       <div className="p1005-editor-buttons"><button type="button" onClick={()=>setCrop({x:50,y:50,zoom:1})}>Нулирай</button><button type="button" onClick={()=>setCropEditor(false)}>Отказ</button><button type="button" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{const r=await fetch(`${apiBase}/safe/trip-cover/${encodeURIComponent(tripId)}`,{method:'POST',headers:{...authHeaders,'Content-Type':'application/json'},body:JSON.stringify({photo_id:selected.id,...crop})});if(!r.ok)throw Error('Неуспешно запазване на корицата');setCoverId(selected.id);p100CoverInvalidate(tripId);p100CoverCropCache.set(String(tripId),crop);onCoverChanged?.();setCropEditor(false)}catch(e){setError(String(e.message||e))}finally{setBusy(false)}}}>Запази</button></div>
+       {error&&<p role="alert" className="error">{error}</p>}
+      </div>
+     </div>}
  <div className="gallery-p91-viewer-bottom"><span>Снимки от пътуването</span><button type="button" className="gallery-p91-delete" disabled={busy} onClick={()=>removePhoto(selected)}>🗑 Изтрий снимката</button></div>
     </div>
    </div>}
