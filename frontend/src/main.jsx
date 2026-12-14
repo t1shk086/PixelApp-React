@@ -349,9 +349,16 @@ function BudgetInsights({rows,settings,budgetTotal,globalBudget,budgetEntries,bu
 // P100.02: session-memory cover cache; avoid repeated Google Drive fetch on every card mount.
 const p100CoverCache=new Map();
 const p100CoverPending=new Map();
+const p100CoverGeneration=new Map();
 function p100CoverInvalidate(tripId){
  const prefix=String(tripId)+'|';
- for(const key of p100CoverCache.keys())if(key.startsWith(prefix)){URL.revokeObjectURL(p100CoverCache.get(key));p100CoverCache.delete(key)}
+ for(const key of [...p100CoverCache.keys(),...p100CoverPending.keys()]){
+  if(!key.startsWith(prefix))continue;
+  p100CoverGeneration.set(key,(p100CoverGeneration.get(key)||0)+1);
+  const old=p100CoverCache.get(key);
+  if(old){URL.revokeObjectURL(old);p100CoverCache.delete(key)}
+  p100CoverPending.delete(key);
+ }
 }
 function TripCover({tripId,authHeaders,revision=0,emoji='🏔️'}){
  const auth=authHeaders?.Authorization||authHeaders?.['X-API-Key']||'';
@@ -360,11 +367,19 @@ function TripCover({tripId,authHeaders,revision=0,emoji='🏔️'}){
  useEffect(()=>{
   let active=true;
   const cached=p100CoverCache.get(cacheKey);
-  if(cached){setUrl(cached);return()=>{active=false}};
+  setUrl(cached||'');
+  if(cached)return()=>{active=false};
   if(!p100CoverPending.has(cacheKey)){
-   const pending=fetch(`${apiBase}/safe/trip-cover/${encodeURIComponent(tripId)}/image`,{headers:authHeaders})
-    .then(async r=>{if(!r.ok)return '';const blob=await r.blob();const objectUrl=URL.createObjectURL(blob);p100CoverCache.set(cacheKey,objectUrl);return objectUrl})
-    .catch(()=>'').finally(()=>p100CoverPending.delete(cacheKey));
+   const generation=p100CoverGeneration.get(cacheKey)||0;
+   const pending=fetch(`${apiBase}/safe/trip-cover/${encodeURIComponent(tripId)}/image`,{headers:authHeaders,cache:'no-store'})
+    .then(async r=>{
+     if(!r.ok)return '';
+     const blob=await r.blob();
+     if((p100CoverGeneration.get(cacheKey)||0)!==generation)return '';
+     const objectUrl=URL.createObjectURL(blob);
+     p100CoverCache.set(cacheKey,objectUrl);
+     return objectUrl;
+    }).catch(()=>'').finally(()=>{if(p100CoverPending.get(cacheKey)===pending)p100CoverPending.delete(cacheKey)});
    p100CoverPending.set(cacheKey,pending);
   }
   p100CoverPending.get(cacheKey).then(u=>{if(active)setUrl(u)});
