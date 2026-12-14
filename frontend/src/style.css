@@ -3164,3 +3164,71 @@ html[data-pixelapp-skin="slate"] .p9913-dialog .p9043-expense-actions button.gho
   border:1px solid #aebfcb!important;
   box-shadow:none!important;
 }
+
+/* P99.97 — opt-in home trip-card preview. No global skin or component changes.
+   The original list is untouched when "Класически" is selected. */
+.p997-trip-headline{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:22px;margin-bottom:12px}
+.p997-trip-headline>.home-heading{margin:0;flex:1;min-width:160px;padding-bottom:7px}
+.p997-layout-switch{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--skin-border,#527082);border-radius:14px;background:var(--skin-surface2,#162735);max-width:100%}
+.p997-layout-switch>button{padding:9px 11px!important;min-height:36px;font-size:12px;font-weight:750;border:0!important;border-radius:10px!important;box-shadow:none!important;background:transparent!important;color:var(--skin-text,inherit)!important;white-space:nowrap;opacity:.72}
+.p997-layout-switch>button.active{background:var(--skin-tile,#29475a)!important;box-shadow:inset 0 0 0 1px var(--skin-border,#6c8c9f)!important;opacity:1}
+.p997-layout-switch>button:focus-visible{outline:2px solid var(--skin-accent,#57cddd);outline-offset:2px}
+.p997-trip-list.p997-preview{display:grid;gap:11px}
+.p997-preview .p915-swipe{margin:0!important;border-radius:19px!important}
+.p997-preview .p915-swipe>.home-trip{
+  display:flex!important;flex-direction:column;justify-content:center;align-items:stretch;text-align:left!important;
+  min-height:108px!important;padding:17px 17px 21px 94px!important;margin:0!important;
+  border:1px solid var(--skin-border,#426478)!important;border-radius:19px!important;
+  box-shadow:0 6px 16px #00000017,inset 0 1px 0 #ffffff17!important;
+  background:linear-gradient(115deg,var(--skin-surface,#253f52),var(--skin-surface2,#112536))!important;
+  overflow:hidden!important;isolation:isolate;
+}
+.p997-preview .p915-swipe>.home-trip::before{
+  content:'🏔️';position:absolute;left:12px;top:50%;transform:translateY(-50%);
+  height:68px;width:68px;display:grid;place-items:center;
+  font-size:29px;line-height:1;border:1px solid #ffffff25;border-radius:13px;
+  background:radial-gradient(circle at 75% 18%,#9ee3e4a8 0%,transparent 34%),linear-gradient(145deg,#377e92 0%,#325d85 44%,#222e59 100%);
+  box-shadow:inset 0 1px 0 #ffffff32,0 5px 15px #0002;z-index:0;
+}
+.p997-preview .p915-swipe>.home-trip.state-finished::before{
+  content:'✓';font-size:35px;font-weight:800;color:#f6fff9;
+  background:radial-gradient(circle at 82% 10%,#a7ede575 0%,transparent 35%),linear-gradient(150deg,#369aa2,#1d6572 62%,#21506c);
+}
+.p997-preview .home-trip .triptitle{font-size:18px!important;line-height:1.28;margin:0 0 6px!important;font-weight:800}
+.p997-preview .home-trip .p9162-trip-icon{font-size:17px}
+.p997-preview .home-trip .tripstatus{font-size:11px!important;line-height:1.5!important;margin:0!important}
+.p997-preview .home-trip .tripstatus span{display:inline;white-space:normal}
+.p997-preview .home-trip .numbers{font-size:12px!important;margin:11px 0 0!important;line-height:1.4!important}
+.p997-preview .home-trip .remaining{font-size:12px!important;margin:3px 0 0!important;line-height:1.4!important}
+.p997-preview .home-trip .numbers strong,.p997-preview .home-trip .remaining strong{font-size:13px}
+.p997-preview .home-trip .track{height:4px!important;left:0;right:0;bottom:0}
+.p997-preview .p915-swipe>.home-trip:disabled{opacity:.68}
+.p997-preview .p915-swipe>.home-trip.state-active{border-color:var(--skin-accent,#4dd1dc)!important}
+.p997-preview .p915-swipe>.home-trip.state-upcoming::before{content:'✈️';background:linear-gradient(145deg,#5375a8,#3c477f)}
+.p997-preview .p915-archive-btn{height:auto;top:7px;bottom:7px}
+html[data-pixelapp-skin="slate"] .p997-layout-switch{background:#e5eef4;border-color:#acc1cf}
+html[data-pixelapp-skin="slate"] .p997-layout-switch>button{color:#284355!important}
+html[data-pixelapp-skin="slate"] .p997-layout-switch>button.active{background:#fff!important;box-shadow:inset 0 0 0 1px #abc0cd!important}
+html[data-pixelapp-skin="slate"] .p997-preview .p915-swipe>.home-trip{
+  background:linear-gradient(145deg,#fbfdff,#eaf2f7)!important;
+  border-color:#b6c8d3!important;box-shadow:0 7px 17px #213c511c,inset 0 1px 0 #fff!important;
+}
+html[data-pixelapp-skin="slate"] .p997-preview .p915-swipe>.home-trip.state-active{border-color:#45adb9!important}
+html[data-pixelapp-skin="slate"] .p997-preview .home-trip .numbers strong,
+html[data-pixelapp-skin="slate"] .p997-preview .home-trip .remaining strong{color:#263e50!important}
+@media(max-width:420px){
+ .p997-trip-headline{align-items:stretch;gap:10px}
+ .p997-trip-headline>.home-heading{flex-basis:100%}
+ .p997-layout-switch{width:100%;box-sizing:border-box}
+ .p997-layout-switch>button{flex:1;white-space:normal}
+ .p997-preview .p915-swipe>.home-trip{padding:13px 10px 18px 78px!important;min-height:108px!important}
+ .p997-preview .p915-swipe>.home-trip::before{left:10px;width:56px;height:60px;font-size:25px}
+ .p997-preview .home-trip .triptitle{font-size:16px!important}
+ .p997-preview .home-trip .tripstatus{font-size:10px!important}
+}
+
+/* P99.98: home-trip layout selection lives exclusively in Settings → Appearance. */
+.p998-home-setting{display:grid;gap:8px;margin-top:14px}
+.p998-home-setting>label{font-weight:700;font-size:13px}
+.p998-home-setting>small{font-size:11px;line-height:1.45}
+.p997-trip-headline{margin-bottom:12px}
