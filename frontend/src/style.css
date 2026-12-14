@@ -3272,3 +3272,6 @@ html[data-pixelapp-skin="slate"] .p9999-filters button{color:#263d4c!important}
 html[data-pixelapp-skin="slate"] .p9999-filters button.selected{background:#fff!important}
 html[data-pixelapp-skin="slate"] .p9999-group-title{color:#263d4c!important}
 @media(max-width:500px){.p9999-filters button{font-size:10px!important;gap:3px}.p9999-trip{gap:9px;padding:12px 9px!important}.p9999-art{flex-basis:57px;height:85px;font-size:26px}.p9999-titleline strong{font-size:14px}.p9999-metrics b{font-size:11px}.p9999-dates{font-size:10px}.p9999-chevron{font-size:20px}}
+
+/* P100.00 Recent: does not affect classic mode */
+.p100-recent-more{width:100%;margin:12px 0;padding:12px;border-radius:13px;border:1px solid var(--skin-line,#6b849055);background:var(--skin-card,#64788916);color:var(--skin-text,inherit);font-weight:650;cursor:pointer}
