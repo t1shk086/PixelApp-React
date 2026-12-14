@@ -2526,6 +2526,63 @@ def _gallery_items(service, folder):
         if not token: break
     return sorted(items,key=lambda x:x.get('createdTime',''),reverse=True)
 
+
+# P100.01: shared cover reference only; original Drive images remain untouched.
+class P100CoverSelection(BaseModel):
+    photo_id: str
+
+def _p100_cover_table(cur):
+    cur.execute("""CREATE TABLE IF NOT EXISTS pixelapp_trip_cover_p100 (
+        trip_id text PRIMARY KEY, photo_id text NOT NULL,
+        updated_at timestamptz NOT NULL DEFAULT now())""")
+
+@app.get('/safe/trip-cover/{trip_id}', dependencies=[Depends(authorize)])
+def p100_cover_get(trip_id:str):
+    with _neon_demo_connection() as conn:
+        with conn.cursor() as cur:
+            _p100_cover_table(cur)
+            cur.execute('SELECT photo_id FROM pixelapp_trip_cover_p100 WHERE trip_id=%s',(trip_id,))
+            row=cur.fetchone()
+        conn.commit()
+    return {'photo_id':row[0] if row else None}
+
+@app.post('/safe/trip-cover/{trip_id}', dependencies=[Depends(authorize)])
+def p100_cover_set(trip_id:str,selection:P100CoverSelection):
+    service=drive_service()
+    if service is None:raise HTTPException(503,'Google Drive не е достъпен.')
+    try:_gallery_check_photo(service,trip_id,selection.photo_id)
+    except HTTPException:raise
+    except Exception as exc:raise HTTPException(404,'Снимката не е намерена.') from exc
+    with _neon_demo_connection() as conn:
+        with conn.cursor() as cur:
+            _p100_cover_table(cur)
+            cur.execute("""INSERT INTO pixelapp_trip_cover_p100(trip_id,photo_id)
+                VALUES(%s,%s) ON CONFLICT(trip_id)
+                DO UPDATE SET photo_id=excluded.photo_id,updated_at=now()""",
+                (trip_id,selection.photo_id))
+        conn.commit()
+    return {'ok':True,'photo_id':selection.photo_id}
+
+@app.delete('/safe/trip-cover/{trip_id}', dependencies=[Depends(authorize)])
+def p100_cover_clear(trip_id:str):
+    with _neon_demo_connection() as conn:
+        with conn.cursor() as cur:
+            _p100_cover_table(cur)
+            cur.execute('DELETE FROM pixelapp_trip_cover_p100 WHERE trip_id=%s',(trip_id,))
+        conn.commit()
+    return {'ok':True}
+
+@app.get('/safe/trip-cover/{trip_id}/image', dependencies=[Depends(authorize)])
+def p100_cover_image(trip_id:str):
+    with _neon_demo_connection() as conn:
+        with conn.cursor() as cur:
+            _p100_cover_table(cur)
+            cur.execute('SELECT photo_id FROM pixelapp_trip_cover_p100 WHERE trip_id=%s',(trip_id,))
+            row=cur.fetchone()
+        conn.commit()
+    if not row:raise HTTPException(404,'Няма избрана корица.')
+    return gallery_photo(trip_id,row[0])
+
 @app.get('/gallery/{trip_id}', dependencies=[Depends(authorize)])
 def gallery_list(trip_id: str):
     try:
