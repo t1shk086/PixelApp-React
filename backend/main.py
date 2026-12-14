@@ -2530,21 +2530,27 @@ def _gallery_items(service, folder):
 # P100.01: shared cover reference only; original Drive images remain untouched.
 class P100CoverSelection(BaseModel):
     photo_id: str
+    x: float = 50
+    y: float = 50
+    zoom: float = 1
 
 def _p100_cover_table(cur):
     cur.execute("""CREATE TABLE IF NOT EXISTS pixelapp_trip_cover_p100 (
         trip_id text PRIMARY KEY, photo_id text NOT NULL,
         updated_at timestamptz NOT NULL DEFAULT now())""")
+    cur.execute("ALTER TABLE pixelapp_trip_cover_p100 ADD COLUMN IF NOT EXISTS crop_x double precision NOT NULL DEFAULT 50")
+    cur.execute("ALTER TABLE pixelapp_trip_cover_p100 ADD COLUMN IF NOT EXISTS crop_y double precision NOT NULL DEFAULT 50")
+    cur.execute("ALTER TABLE pixelapp_trip_cover_p100 ADD COLUMN IF NOT EXISTS crop_zoom double precision NOT NULL DEFAULT 1")
 
 @app.get('/safe/trip-cover/{trip_id}', dependencies=[Depends(authorize)])
 def p100_cover_get(trip_id:str):
     with _neon_demo_connection() as conn:
         with conn.cursor() as cur:
             _p100_cover_table(cur)
-            cur.execute('SELECT photo_id FROM pixelapp_trip_cover_p100 WHERE trip_id=%s',(trip_id,))
+            cur.execute('SELECT photo_id,crop_x,crop_y,crop_zoom FROM pixelapp_trip_cover_p100 WHERE trip_id=%s',(trip_id,))
             row=cur.fetchone()
         conn.commit()
-    return {'photo_id':row[0] if row else None}
+    return {'photo_id':row[0] if row else None,'x':row[1] if row else 50,'y':row[2] if row else 50,'zoom':row[3] if row else 1}
 
 @app.post('/safe/trip-cover/{trip_id}', dependencies=[Depends(authorize)])
 def p100_cover_set(trip_id:str,selection:P100CoverSelection):
@@ -2556,10 +2562,10 @@ def p100_cover_set(trip_id:str,selection:P100CoverSelection):
     with _neon_demo_connection() as conn:
         with conn.cursor() as cur:
             _p100_cover_table(cur)
-            cur.execute("""INSERT INTO pixelapp_trip_cover_p100(trip_id,photo_id)
-                VALUES(%s,%s) ON CONFLICT(trip_id)
-                DO UPDATE SET photo_id=excluded.photo_id,updated_at=now()""",
-                (trip_id,selection.photo_id))
+            cur.execute("""INSERT INTO pixelapp_trip_cover_p100(trip_id,photo_id,crop_x,crop_y,crop_zoom)
+                VALUES(%s,%s,%s,%s,%s) ON CONFLICT(trip_id)
+                DO UPDATE SET photo_id=excluded.photo_id,crop_x=excluded.crop_x,crop_y=excluded.crop_y,crop_zoom=excluded.crop_zoom,updated_at=now()""",
+                (trip_id,selection.photo_id,max(0,min(100,selection.x)),max(0,min(100,selection.y)),max(1,min(3,selection.zoom))))
         conn.commit()
     return {'ok':True,'photo_id':selection.photo_id}
 
