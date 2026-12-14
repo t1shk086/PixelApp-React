@@ -346,15 +346,53 @@ function BudgetInsights({rows,settings,budgetTotal,globalBudget,budgetEntries,bu
 }
 
 
+// P100.02: session-memory cover cache; avoid repeated Google Drive fetch on every card mount.
+const p100CoverCache=new Map();
+const p100CoverPending=new Map();
+function p100CoverInvalidate(tripId){
+ const prefix=String(tripId)+'|';
+ for(const key of p100CoverCache.keys())if(key.startsWith(prefix)){URL.revokeObjectURL(p100CoverCache.get(key));p100CoverCache.delete(key)}
+}
 function TripCover({tripId,authHeaders,revision=0,emoji='🏔️'}){
- const [url,setUrl]=useState('');
- useEffect(()=>{let active=true,objectUrl='';
-  (async()=>{try{const r=await fetch(`${apiBase}/safe/trip-cover/${encodeURIComponent(tripId)}/image`,{headers:authHeaders,cache:'no-store'});
-   if(!r.ok)return;const blob=await r.blob();if(!active)return;objectUrl=URL.createObjectURL(blob);setUrl(objectUrl);
-  }catch(_){}})();
-  return()=>{active=false;if(objectUrl)URL.revokeObjectURL(objectUrl);setUrl('')};
- },[tripId,revision,authHeaders?.Authorization,authHeaders?.['X-API-Key']]);
+ const auth=authHeaders?.Authorization||authHeaders?.['X-API-Key']||'';
+ const cacheKey=String(tripId)+'|'+auth;
+ const [url,setUrl]=useState(()=>p100CoverCache.get(cacheKey)||'');
+ useEffect(()=>{
+  let active=true;
+  const cached=p100CoverCache.get(cacheKey);
+  if(cached){setUrl(cached);return()=>{active=false}};
+  if(!p100CoverPending.has(cacheKey)){
+   const pending=fetch(`${apiBase}/safe/trip-cover/${encodeURIComponent(tripId)}/image`,{headers:authHeaders})
+    .then(async r=>{if(!r.ok)return '';const blob=await r.blob();const objectUrl=URL.createObjectURL(blob);p100CoverCache.set(cacheKey,objectUrl);return objectUrl})
+    .catch(()=>'').finally(()=>p100CoverPending.delete(cacheKey));
+   p100CoverPending.set(cacheKey,pending);
+  }
+  p100CoverPending.get(cacheKey).then(u=>{if(active)setUrl(u)});
+  return()=>{active=false};
+ },[cacheKey,revision]);
  return <span className="p9999-art" aria-hidden="true">{url?<img className="p100-cover-image" src={url} alt=""/>:emoji}</span>;
+}
+
+// Reduce large phone photos before upload; originals on the device remain unchanged.
+async function p100PreparePhoto(file){
+ if(file.size<=7*1024*1024)return file;
+ const image=await createImageBitmap(file);
+ try{
+  let maxEdge=2400,quality=.84;
+  for(let attempt=0;attempt<5;attempt++){
+   const scale=Math.min(1,maxEdge/Math.max(image.width,image.height));
+   const canvas=document.createElement('canvas');
+   canvas.width=Math.max(1,Math.round(image.width*scale));
+   canvas.height=Math.max(1,Math.round(image.height*scale));
+   canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+   canvas.width=0;canvas.height=0;
+   if(!blob)throw Error('Неуспешна обработка на снимката.');
+   if(blob.size<=7*1024*1024)return new File([blob],file.name.replace(/\\.[^.]+$/, '')+'.jpg',{type:'image/jpeg'});
+   maxEdge=Math.round(maxEdge*.8);quality=Math.max(.65,quality-.07);
+  }
+  throw Error('Снимката не можа да се намали под допустимия размер.');
+ }finally{image.close?.()}
 }
 
 // P91: Gallery is loaded only when its tab opens. Images are never cached in app state/storage.
@@ -400,8 +438,8 @@ function TripGallery({tripId,authHeaders,onCoverChanged}){
   try{
    for(const file of files){
     if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Избери JPEG, PNG или WebP снимка.');
-    if(file.size>8*1024*1024)throw Error('Снимката е над 8 MB. Избери по-малка.');
-    const r=await fetch(`${base}?filename=${encodeURIComponent(file.name)}`,{method:'POST',headers:{...authHeaders,'Content-Type':file.type},body:file});
+    const uploadFile=await p100PreparePhoto(file);
+    const r=await fetch(`${base}?filename=${encodeURIComponent(uploadFile.name)}`,{method:'POST',headers:{...authHeaders,'Content-Type':uploadFile.type},body:uploadFile});
     if(!r.ok)throw Error(`Снимката не е записана (${r.status}): ${await r.text()}`);
    }
    await load();
@@ -433,7 +471,7 @@ function TripGallery({tripId,authHeaders,onCoverChanged}){
       {urls[selected.id]?<img src={urls[selected.id]} alt={`Снимка ${selectedIndex+1}`}/>:<p>Зареждам снимката…</p>}
      </div>
      <nav className="gallery-p91-viewer-nav" aria-label="Смяна на снимка"><button type="button" disabled={selectedIndex<=0} onClick={()=>showAt(selectedIndex-1)} aria-label="Предишна снимка">‹</button><span>{selectedIndex+1} / {photos.length}</span><button type="button" disabled={selectedIndex>=photos.length-1} onClick={()=>showAt(selectedIndex+1)} aria-label="Следваща снимка">›</button></nav>
-     <div className="p100-cover-actions"><button type="button" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{const r=await fetch(`${apiBase}/safe/trip-cover/${encodeURIComponent(tripId)}`,{method:'POST',headers:{...authHeaders,'Content-Type':'application/json'},body:JSON.stringify({photo_id:selected.id})});if(!r.ok)throw Error('Неуспешен избор на корица');setCoverId(selected.id);onCoverChanged?.()}catch(e){setError(String(e.message||e))}finally{setBusy(false)}}}>{coverId===selected.id?'✓ Избрана корица':'🖼️ Използвай за корица'}</button>{coverId===selected.id&&<button type="button" disabled={busy} onClick={async()=>{setBusy(true);try{const r=await fetch(`${apiBase}/safe/trip-cover/${encodeURIComponent(tripId)}`,{method:'DELETE',headers:authHeaders});if(!r.ok)throw Error('Неуспешно премахване');setCoverId('');onCoverChanged?.()}catch(e){setError(String(e.message||e))}finally{setBusy(false)}}}>Премахни корицата</button>}</div>
+     <div className="p100-cover-actions"><button type="button" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{const r=await fetch(`${apiBase}/safe/trip-cover/${encodeURIComponent(tripId)}`,{method:'POST',headers:{...authHeaders,'Content-Type':'application/json'},body:JSON.stringify({photo_id:selected.id})});if(!r.ok)throw Error('Неуспешен избор на корица');setCoverId(selected.id);p100CoverInvalidate(tripId);onCoverChanged?.()}catch(e){setError(String(e.message||e))}finally{setBusy(false)}}}>{coverId===selected.id?'✓ Избрана корица':'🖼️ Използвай за корица'}</button>{coverId===selected.id&&<button type="button" disabled={busy} onClick={async()=>{setBusy(true);try{const r=await fetch(`${apiBase}/safe/trip-cover/${encodeURIComponent(tripId)}`,{method:'DELETE',headers:authHeaders});if(!r.ok)throw Error('Неуспешно премахване');setCoverId('');p100CoverInvalidate(tripId);onCoverChanged?.()}catch(e){setError(String(e.message||e))}finally{setBusy(false)}}}>Премахни корицата</button>}</div>
  <div className="gallery-p91-viewer-bottom"><span>Снимки от пътуването</span><button type="button" className="gallery-p91-delete" disabled={busy} onClick={()=>removePhoto(selected)}>🗑 Изтрий снимката</button></div>
     </div>
    </div>}
