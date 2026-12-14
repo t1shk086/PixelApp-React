@@ -3273,5 +3273,8 @@ html[data-pixelapp-skin="slate"] .p9999-filters button.selected{background:#fff!
 html[data-pixelapp-skin="slate"] .p9999-group-title{color:#263d4c!important}
 @media(max-width:500px){.p9999-filters button{font-size:10px!important;gap:3px}.p9999-trip{gap:9px;padding:12px 9px!important}.p9999-art{flex-basis:57px;height:85px;font-size:26px}.p9999-titleline strong{font-size:14px}.p9999-metrics b{font-size:11px}.p9999-dates{font-size:10px}.p9999-chevron{font-size:20px}}
 
-/* P100.00 Recent: does not affect classic mode */
-.p100-recent-more{width:100%;margin:12px 0;padding:12px;border-radius:13px;border:1px solid var(--skin-line,#6b849055);background:var(--skin-card,#64788916);color:var(--skin-text,inherit);font-weight:650;cursor:pointer}
+.p100-show-more{display:block;width:100%;margin:12px 0;padding:12px;border-radius:12px;border:1px solid var(--skin-border,#547389);background:var(--skin-surface,#253d4d);color:var(--skin-text,inherit);font:inherit;cursor:pointer}
+.p100-cover-image{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+.p9999-art{overflow:hidden}
+.p100-cover-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px}
+.p100-cover-actions button{border:1px solid var(--line,#547389);border-radius:10px;padding:9px 12px;color:inherit;background:var(--panel,#253d4d);cursor:pointer}
