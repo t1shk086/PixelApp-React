@@ -3315,16 +3315,34 @@ html[data-pixelapp-skin="slate"] .p9999-group-title{color:#263d4c!important}
 .p1004-hero-cover .p100-cover-image,.p1005-crop-frame img{width:100%;height:100%;display:block;object-fit:cover;max-width:none;max-height:none;}
 .p1005-crop-frame.p1007-hero-preview{height:auto;min-height:0;}
 
-/* P100.09: remove grid-item intrinsic sizing differences. Both previews and actual
-   covers paint into the exact frame bounds before identical crop transforms. */
-.p9999-art:has(> .p100-cover-image),
-.p1005-crop-frame{position:relative;overflow:hidden;}
-.p9999-art > .p100-cover-image,
-.p1005-crop-frame > img{
- position:absolute!important;inset:0!important;
- width:100%!important;height:100%!important;
- min-width:0!important;min-height:0!important;
- max-width:none!important;max-height:none!important;
- object-fit:cover!important;display:block!important;
- margin:0!important;padding:0!important;
+/* P100.10 — Standard skin: align the new trip cards with the original
+   Latest Activity / Quick Overview panels. Other skins remain untouched. */
+html[data-pixelapp-skin="standard"] .p9999-real-preview .p9999-trip {
+  background:linear-gradient(145deg,#192d3a,#0d1b26)!important;
+  border:1px solid #2a5261!important;
+  border-radius:19px!important;
+  box-shadow:0 9px 24px #0004!important;
+}
+html[data-pixelapp-skin="standard"] .p9999-real-preview .p9999-filters {
+  background:linear-gradient(145deg,#192d3a,#0d1b26)!important;
+  border-color:#2a5261!important;
+}
+html[data-pixelapp-skin="standard"] .p9999-real-preview .p9999-filters button.selected {
+  background:#1c4051!important;
+  box-shadow:inset 0 0 0 1px #31586b!important;
+}
+html[data-pixelapp-skin="standard"] .p9999-real-preview .p9999-art {
+  background:linear-gradient(140deg,#27556b,#153344)!important;
+  border-color:#31586b!important;
+  box-shadow:none!important;
+}
+html[data-pixelapp-skin="standard"] .p9999-real-preview .p9999-titleline em {
+  background:#1c4051!important;
+  color:#b1e8fb!important;
+}
+html[data-pixelapp-skin="standard"] .p9999-real-preview .p100-show-more {
+  background:linear-gradient(145deg,#192d3a,#0d1b26)!important;
+  border:1px solid #2a5261!important;
+  border-radius:17px!important;
+  box-shadow:0 8px 22px #0004!important;
 }
