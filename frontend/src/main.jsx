@@ -362,6 +362,14 @@ function p100CoverInvalidate(tripId){
   p100CoverPending.delete(key);
  }
 }
+// P100.09: one image geometry implementation for editor and displayed covers.
+function p100CoverImageStyle(crop,placement){
+ const prefix=placement==='hero'?'hero_':'';
+ const x=Math.max(0,Math.min(100,Number(crop?.[prefix+'x']??50)));
+ const y=Math.max(0,Math.min(100,Number(crop?.[prefix+'y']??50)));
+ const zoom=Math.max(1,Math.min(3,Number(crop?.[prefix+'zoom']??1)));
+ return {objectPosition:`${x}% ${y}%`,transform:`scale(${zoom})`,transformOrigin:`${x}% ${y}%`};
+}
 function TripCover({tripId,authHeaders,revision=0,emoji='🏔️',placement='card'}){
  const auth=authHeaders?.Authorization||authHeaders?.['X-API-Key']||'';
  const cacheKey=String(tripId)+'|'+auth;
@@ -391,7 +399,7 @@ function TripCover({tripId,authHeaders,revision=0,emoji='🏔️',placement='car
   p100CoverPending.get(cacheKey).then(u=>{if(active)setUrl(u)});
   return()=>{active=false};
  },[cacheKey,revision]);
- return <span className="p9999-art" aria-hidden="true">{url?<img className="p100-cover-image" src={url} alt="" style={{objectPosition:`${placement==='hero'?crop.hero_x:crop.x}% ${placement==='hero'?crop.hero_y:crop.y}%`,transform:`scale(${placement==='hero'?crop.hero_zoom:crop.zoom})`,transformOrigin:`${placement==='hero'?crop.hero_x:crop.x}% ${placement==='hero'?crop.hero_y:crop.y}%`}}/>:emoji}</span>;
+ return <span className="p9999-art" aria-hidden="true">{url?<img className="p100-cover-image" src={url} alt="" style={p100CoverImageStyle(crop,placement)}/>:emoji}</span>;
 }
 
 // Reduce large phone photos before upload; originals on the device remain unchanged.
@@ -501,7 +509,7 @@ function TripGallery({tripId,authHeaders,onCoverChanged}){
        <div className="p1005-editor-head"><strong>Нагласи корицата</strong><button type="button" onClick={()=>setCropEditor(false)}>✕</button></div>
        <p>Нагласи снимката поотделно за двата изгледа.</p><div className="p1007-crop-tabs"><button type="button" className={cropPlacement==='card'?'active':''} onClick={()=>setCropPlacement('card')}>Начална карта</button><button type="button" className={cropPlacement==='hero'?'active':''} onClick={()=>setCropPlacement('hero')}>Отворено пътуване</button></div>
        <div className={`p1005-crop-frame ${cropPlacement==='hero'?'p1007-hero-preview':'p1007-card-preview'}`} style={cropPlacement==='hero'?{aspectRatio:String(heroRatio)}:undefined} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);cropDrag.current={x:e.clientX,y:e.clientY,startX:cropPlacement==='hero'?crop.hero_x:crop.x,startY:cropPlacement==='hero'?crop.hero_y:crop.y}}} onPointerMove={e=>{if(!cropDrag.current)return;const rect=e.currentTarget.getBoundingClientRect();const d=cropDrag.current;setCrop(v=>{const prefix=cropPlacement==='hero'?'hero_':'';const zoom=v[prefix+'zoom'];return {...v,[prefix+'x']:Math.max(0,Math.min(100,d.startX-(e.clientX-d.x)/rect.width*100/zoom)),[prefix+'y']:Math.max(0,Math.min(100,d.startY-(e.clientY-d.y)/rect.height*100/zoom))}})}} onPointerUp={()=>{cropDrag.current=null}} onPointerCancel={()=>{cropDrag.current=null}}>
-        {urls[selected.id]&&<img draggable="false" src={urls[selected.id]} alt="Преглед на корицата" style={{objectPosition:`${cropPlacement==='hero'?crop.hero_x:crop.x}% ${cropPlacement==='hero'?crop.hero_y:crop.y}%`,transform:`scale(${cropPlacement==='hero'?crop.hero_zoom:crop.zoom})`,transformOrigin:`${cropPlacement==='hero'?crop.hero_x:crop.x}% ${cropPlacement==='hero'?crop.hero_y:crop.y}%`}}/>}
+        {urls[selected.id]&&<img draggable="false" src={urls[selected.id]} alt="Преглед на корицата" style={p100CoverImageStyle(crop,cropPlacement)}/>}
        </div>
        <label className="p1005-zoom">Увеличение <input type="range" min="1" max="3" step=".05" value={cropPlacement==='hero'?crop.hero_zoom:crop.zoom} onChange={e=>setCrop(v=>({...v,[cropPlacement==='hero'?'hero_zoom':'zoom']:Number(e.target.value)}))}/><span>{(cropPlacement==='hero'?crop.hero_zoom:crop.zoom).toFixed(2)}×</span></label>
        <div className="p1005-editor-buttons"><button type="button" onClick={()=>setCrop(v=>cropPlacement==='hero'?{...v,hero_x:50,hero_y:50,hero_zoom:1}:{...v,x:50,y:50,zoom:1})}>Нулирай</button><button type="button" onClick={()=>setCropEditor(false)}>Отказ</button><button type="button" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{const r=await fetch(`${apiBase}/safe/trip-cover/${encodeURIComponent(tripId)}`,{method:'POST',headers:{...authHeaders,'Content-Type':'application/json'},body:JSON.stringify({photo_id:selected.id,...crop})});if(!r.ok)throw Error('Неуспешно запазване на корицата');setCoverId(selected.id);p100CoverInvalidate(tripId);p100CoverCropCache.set(String(tripId),crop);onCoverChanged?.();setCropEditor(false)}catch(e){setError(String(e.message||e))}finally{setBusy(false)}}}>Запази</button></div>
