@@ -3393,3 +3393,16 @@ html[data-pixelapp-skin="graphite"] .p101-planner,html[data-pixelapp-skin="black
 .p101-expense-more{flex:0 0 26px;padding:3px!important;min-width:26px!important;border:0!important;background:transparent!important;color:inherit!important;font-size:16px!important}
 .p101-edit-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 @media(max-width:390px){.p101-expense-face strong{font-size:12px}}
+
+/* P101.5: Planner expenses grouped exactly like trip expense category accordion. */
+.p101-grouped-expenses{display:grid;gap:10px;margin:10px 0 16px}
+.p101-group{overflow:hidden;border:1px solid var(--border,#b5c3cc);border-radius:14px;background:var(--p101-category-bg,var(--surface-2,#e3eaf0));color:var(--p101-category-text,var(--text,#20313d))}
+.p101-planner .p101-group-head{width:100%;display:flex;align-items:center;gap:12px;padding:14px 12px;text-align:left;border:0!important;background:transparent!important;color:inherit!important;box-shadow:none!important;min-height:70px}
+.p101-group-icon{flex:0 0 40px;height:40px;display:grid;place-items:center;border-radius:12px;background:rgba(125,155,175,.12);font-size:22px}
+.p101-group-name{display:grid;gap:4px;flex:1;min-width:0}.p101-group-name b{font-size:14px}.p101-group-name small{font-size:11px;opacity:.85}
+.p101-group-head strong{font-size:14px;white-space:nowrap}.p101-group-chevron{font-size:16px;margin-left:4px}
+.p101-group-entries{padding:0 14px;background:var(--p101-category-bg,var(--surface-2,#e3eaf0))}
+.p101-group-entry{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:13px 0;border-top:1px solid var(--p101-category-border,var(--border,#bdcbd3))}
+.p101-group-entry-main{flex:1;min-width:0;display:grid;gap:5px;font-size:13px;overflow-wrap:anywhere}.p101-group-entry-main small{font-size:11px;opacity:.78}
+.p101-group-entry-right{display:grid;justify-items:end;gap:7px}.p101-group-entry-right strong{white-space:nowrap;font-size:13px}
+.p101-group-entry-actions{display:flex;gap:6px}.p101-planner .p101-group-entry-actions button{width:34px;height:34px;padding:0!important;border-radius:10px;background:var(--p101-category-bg,var(--card,#eef3f6))!important;color:inherit!important;border:1px solid var(--p101-category-border,var(--border,#bccbd4))!important;font-size:19px;box-shadow:0 2px 5px rgba(0,0,0,.08)}
