@@ -3406,3 +3406,20 @@ html[data-pixelapp-skin="graphite"] .p101-planner,html[data-pixelapp-skin="black
 .p101-group-entry-main{flex:1;min-width:0;display:grid;gap:5px;font-size:13px;overflow-wrap:anywhere}.p101-group-entry-main small{font-size:11px;opacity:.78}
 .p101-group-entry-right{display:grid;justify-items:end;gap:7px}.p101-group-entry-right strong{white-space:nowrap;font-size:13px}
 .p101-group-entry-actions{display:flex;gap:6px}.p101-planner .p101-group-entry-actions button{width:34px;height:34px;padding:0!important;border-radius:10px;background:var(--p101-category-bg,var(--card,#eef3f6))!important;color:inherit!important;border:1px solid var(--p101-category-border,var(--border,#bccbd4))!important;font-size:19px;box-shadow:0 2px 5px rgba(0,0,0,.08)}
+
+/* P101.6: Keep expanded planner rows and budget readable on light skins.
+   Scope strictly to the planner; dark skins keep their own palette. */
+html[data-pixelapp-skin="standard"] .p101-planner .p101-group-entries,
+html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entries{background:#f5f8fa!important;color:#243240!important;}
+html[data-pixelapp-skin="standard"] .p101-planner .p101-group-entry,
+html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entry{background:transparent!important;color:#243240!important;border-color:#dce5eb!important;}
+html[data-pixelapp-skin="standard"] .p101-planner .p101-group-entry b,
+html[data-pixelapp-skin="standard"] .p101-planner .p101-group-entry strong,
+html[data-pixelapp-skin="standard"] .p101-planner .p101-group-entry small,
+html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entry b,
+html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entry strong,
+html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entry small{color:#243240!important;}
+html[data-pixelapp-skin="standard"] .p101-planner .p101-total,
+html[data-pixelapp-skin="yellow"] .p101-planner .p101-total{background:#f5f8fa!important;color:#243240!important;border-color:#dce5eb!important;}
+html[data-pixelapp-skin="standard"] .p101-planner .p101-total *,
+html[data-pixelapp-skin="yellow"] .p101-planner .p101-total *{color:#243240!important;}
