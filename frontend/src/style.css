@@ -3364,3 +3364,8 @@ html[data-pixelapp-skin="standard"] .p9999-real-preview .p100-show-more {
 .p101-expense{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border,var(--line,#334b5a))}.p101-expense span{flex:1}.p101-expense strong{white-space:nowrap}.p101-expense button{padding:7px}
 .p101-add{margin-top:16px;padding:12px;border:1px solid var(--border,var(--line,#334b5a));border-radius:13px}.p101-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 @media(max-width:390px){.p101-dates{grid-template-columns:1fr}.p101-expense strong{font-size:12px}}
+
+/* P101.2: Reuse the live trip category-breakdown visuals and theme tokens. */
+.p101-category-summary{margin:14px 0 18px;padding:14px;border:1px solid var(--border,var(--line,#334b5a));border-radius:14px;background:var(--surface-2,var(--panel,#10202a));}
+.p101-category-summary h4{margin:0 0 12px;}
+.p101-category-summary .visual-category:last-child{margin-bottom:0;}
