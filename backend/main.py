@@ -6290,3 +6290,72 @@ def p952_car_action(change: P952FuelAction, background_tasks: BackgroundTasks):
     background_tasks.add_task(_p932_backup_worker,change.trip_id)
     return {'ok':True,'revision':revision,'operation':change.operation,
             'backup_pending':True,'production_switched':False,'drive_modified':False}
+
+
+# P101: Shared trip ideas. Separate Neon table; never writes existing trip data.
+class PlannerIdeaP101(BaseModel):
+    id: str | None = None
+    title: str = Field(min_length=1,max_length=100)
+    start_date: str = Field(default='',max_length=10)
+    end_date: str = Field(default='',max_length=10)
+    notes: str = Field(default='',max_length=2000)
+    items: list[dict] = Field(default_factory=list,max_length=100)
+
+def _planner_schema_p101(cur):
+    cur.execute("""CREATE TABLE IF NOT EXISTS pixelapp_planner_p101 (
+        id TEXT PRIMARY KEY, payload JSONB NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+
+@app.get('/safe/planner',dependencies=[Depends(authorize)])
+def planner_list_p101():
+    with _neon_demo_connection() as conn:
+        with conn.cursor() as cur:
+            _planner_schema_p101(cur)
+            cur.execute('SELECT id,payload FROM pixelapp_planner_p101 ORDER BY updated_at DESC')
+            rows=cur.fetchall()
+        conn.commit()
+    return {'ideas':[dict(payload,id=rid) for rid,payload in rows]}
+
+@app.post('/safe/planner',dependencies=[Depends(authorize)])
+def planner_save_p101(payload:PlannerIdeaP101):
+    from psycopg.types.json import Jsonb
+    import datetime
+    for value in (payload.start_date,payload.end_date):
+        if value:
+            try: datetime.date.fromisoformat(value)
+            except ValueError: raise HTTPException(422,'Невалидна дата.')
+    if payload.start_date and payload.end_date and payload.end_date<payload.start_date:
+        raise HTTPException(422,'Крайната дата е преди началната.')
+    clean=[]
+    for item in payload.items:
+        title=str(item.get('title','')).strip()[:120]
+        category=str(item.get('category','Други')).strip()[:80] or 'Други'
+        try: amount=round(float(item.get('amount',0)),2)
+        except (ValueError,TypeError): raise HTTPException(422,'Невалидна сума.')
+        if not title or not 0<=amount<=10000000 or not math.isfinite(amount):
+            raise HTTPException(422,'Провери разходите и сумите.')
+        clean.append({'id':str(item.get('id') or uuid.uuid4().hex)[:64], 'title':title,'category':category,'amount':amount,'note':str(item.get('note',''))[:500]})
+    idea_id=payload.id or uuid.uuid4().hex
+    if len(idea_id)>64: raise HTTPException(422,'Невалиден идентификатор.')
+    data={'title':payload.title.strip(),'start_date':payload.start_date,'end_date':payload.end_date,'notes':payload.notes,'items':clean}
+    with _neon_demo_connection() as conn:
+        with conn.cursor() as cur:
+            _planner_schema_p101(cur)
+            if payload.id:
+                cur.execute('UPDATE pixelapp_planner_p101 SET payload=%s,updated_at=NOW() WHERE id=%s',(Jsonb(data),idea_id))
+                if cur.rowcount!=1: raise HTTPException(404,'Идеята не е намерена.')
+            else:
+                cur.execute('INSERT INTO pixelapp_planner_p101(id,payload) VALUES(%s,%s)',(idea_id,Jsonb(data)))
+        conn.commit()
+    return {'ok':True,'id':idea_id}
+
+@app.delete('/safe/planner/{idea_id}',dependencies=[Depends(authorize)])
+def planner_delete_p101(idea_id:str):
+    with _neon_demo_connection() as conn:
+        with conn.cursor() as cur:
+            _planner_schema_p101(cur)
+            cur.execute('DELETE FROM pixelapp_planner_p101 WHERE id=%s',(idea_id,))
+            if cur.rowcount!=1: raise HTTPException(404,'Идеята не е намерена.')
+        conn.commit()
+    return {'ok':True}
