@@ -6300,6 +6300,7 @@ class PlannerIdeaP101(BaseModel):
     end_date: str = Field(default='',max_length=10)
     notes: str = Field(default='',max_length=2000)
     items: list[dict] = Field(default_factory=list,max_length=100)
+    custom_categories: list[str] = Field(default_factory=list,max_length=100)
 
 def _planner_schema_p101(cur):
     cur.execute("""CREATE TABLE IF NOT EXISTS pixelapp_planner_p101 (
@@ -6338,7 +6339,11 @@ def planner_save_p101(payload:PlannerIdeaP101):
         clean.append({'id':str(item.get('id') or uuid.uuid4().hex)[:64], 'title':title,'category':category,'amount':amount,'note':str(item.get('note',''))[:500]})
     idea_id=payload.id or uuid.uuid4().hex
     if len(idea_id)>64: raise HTTPException(422,'Невалиден идентификатор.')
-    data={'title':payload.title.strip(),'start_date':payload.start_date,'end_date':payload.end_date,'notes':payload.notes,'items':clean}
+    custom_categories=[]
+    for raw in payload.custom_categories:
+        name=' '.join(str(raw).strip().split())[:50]
+        if name and name not in custom_categories: custom_categories.append(name)
+    data={'title':payload.title.strip(),'start_date':payload.start_date,'end_date':payload.end_date,'notes':payload.notes,'items':clean,'custom_categories':custom_categories}
     with _neon_demo_connection() as conn:
         with conn.cursor() as cur:
             _planner_schema_p101(cur)
