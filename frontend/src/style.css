@@ -3493,3 +3493,25 @@ html[data-pixelapp-skin="yellow"] .p101-planner .visual-category{
 html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entry{
  border-top-color:#3e403d!important;
 }
+
+/* P101.12: Yellow Night planner — remove bright outlines and white corner slivers.
+   The accordion wrapper must have the same dark surface as its children. */
+html[data-pixelapp-skin="yellow"] .p101-planner .p101-group{
+ background:#252627!important;
+ border:1px solid #444640!important;
+ box-shadow:none!important;
+}
+html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-head{
+ background:#252627!important;
+ border-radius:0!important;
+ box-shadow:none!important;
+}
+html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entries{
+ background:#252627!important;
+ border-radius:0!important;
+}
+html[data-pixelapp-skin="yellow"] .p101-planner .visual-category{
+ border:1px solid #444640!important;
+ box-shadow:none!important;
+ outline:none!important;
+}
