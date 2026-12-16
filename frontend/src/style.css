@@ -3465,3 +3465,13 @@ html[data-pixelapp-skin="standard"] .p101-planner .p101-group-entry-actions butt
  color:var(--p101-category-text)!important;
  border-color:var(--p101-category-border)!important;
 }
+
+/* P101.9: Yellow Night is dark. Match planner budget to its dark surfaces. */
+html[data-pixelapp-skin="yellow"] .p101-planner .p101-total{
+ background:var(--skin-surface2,#252627)!important;
+ color:var(--skin-text,#faf8f0)!important;
+ border-color:var(--skin-border,#4f4e44)!important;
+}
+html[data-pixelapp-skin="yellow"] .p101-planner .p101-total *{
+ color:var(--skin-text,#faf8f0)!important;
+}
