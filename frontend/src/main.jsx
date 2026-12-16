@@ -377,9 +377,14 @@ function TripCover({tripId,authHeaders,revision=0,emoji='🏔️',placement='car
  const [crop,setCrop]=useState(()=>p100CoverCropCache.get(String(tripId))||{x:50,y:50,zoom:1,hero_x:50,hero_y:50,hero_zoom:1});
  useEffect(()=>{
   let active=true;
+  // Always refresh crop geometry from Neon when a cover mounts or changes.
+  // The memory cache is only an immediate placeholder, never the source of truth.
   const existingCrop=p100CoverCropCache.get(String(tripId));
   if(existingCrop)setCrop(existingCrop);
-  else fetch(`${apiBase}/safe/trip-cover/${encodeURIComponent(tripId)}`,{headers:authHeaders,cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{if(data&&active){const next={x:data.x??50,y:data.y??50,zoom:data.zoom??1,hero_x:data.hero_x??50,hero_y:data.hero_y??50,hero_zoom:data.hero_zoom??1};p100CoverCropCache.set(String(tripId),next);setCrop(next)}}).catch(()=>{});
+  fetch(`${apiBase}/safe/trip-cover/${encodeURIComponent(tripId)}`,{headers:authHeaders,cache:'no-store'})
+   .then(r=>r.ok?r.json():null)
+   .then(data=>{if(data&&active){const next={x:data.x??50,y:data.y??50,zoom:data.zoom??1,hero_x:data.hero_x??50,hero_y:data.hero_y??50,hero_zoom:data.hero_zoom??1};p100CoverCropCache.set(String(tripId),next);setCrop(next)}})
+   .catch(()=>{});
   const cached=p100CoverCache.get(cacheKey);
   setUrl(cached||'');
   if(cached)return()=>{active=false};
@@ -439,7 +444,7 @@ function TripGallery({tripId,authHeaders,onCoverChanged}){
   try{
    const r=await fetch(base,{headers:authHeaders,cache:'no-store'});
    if(!r.ok)throw Error(`Не може да се зареди галерията (${r.status}).`);
-   const data=await r.json();setPhotos(data.photos||[]);try{const cr=await fetch(`${apiBase}/safe/trip-cover/${encodeURIComponent(tripId)}`,{headers:authHeaders});if(cr.ok){const info=await cr.json();setCoverId(info.photo_id||'');if(info.photo_id)p100CoverCropCache.set(String(tripId),{x:info.x??50,y:info.y??50,zoom:info.zoom??1,hero_x:info.hero_x??50,hero_y:info.hero_y??50,hero_zoom:info.hero_zoom??1})}}catch(_){}
+   const data=await r.json();setPhotos(data.photos||[]);try{const cr=await fetch(`${apiBase}/safe/trip-cover/${encodeURIComponent(tripId)}`,{headers:authHeaders});if(cr.ok){const info=await cr.json();setCoverId(info.photo_id||'');if(info.photo_id){const savedCrop={x:info.x??50,y:info.y??50,zoom:info.zoom??1,hero_x:info.hero_x??50,hero_y:info.hero_y??50,hero_zoom:info.hero_zoom??1};p100CoverCropCache.set(String(tripId),savedCrop);setCrop(savedCrop)}}}catch(_){}
   }catch(e){setError(String(e.message||e))}finally{setBusy(false)}
  };
  useEffect(()=>{setPhotos([]);setVisibleCount(18);setSelected(null);setCropEditor(false);load();return()=>{Object.values(urlsRef.current).forEach(u=>URL.revokeObjectURL(u));urlsRef.current={}}},[tripId]);
