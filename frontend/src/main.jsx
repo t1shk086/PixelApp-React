@@ -7,6 +7,35 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './style.css';
 
+
+// P101: Planner is isolated from live trips; shared through Neon, no local-only drafts.
+const PLANNER_CATEGORIES_P101=['Нощувки/Хотел','Транспорт','Храна и напитки','Развлечения','Други'];
+function PlannerP101({req,onClose}){
+ const [ideas,setIdeas]=useState([]),[selected,setSelected]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [draft,setDraft]=useState(null),[item,setItem]=useState({title:'',category:'Нощувки/Хотел',amount:'',note:''});
+ const empty=()=>({title:'',start_date:'',end_date:'',notes:'',items:[]});
+ const refresh=async()=>{const r=await req('/safe/planner');setIdeas(r.ideas||[]);return r.ideas||[]};
+ useEffect(()=>{let alive=true;req('/safe/planner').then(r=>{if(alive)setIdeas(r.ideas||[])}).catch(e=>{if(alive)setError(String(e.message||e))});return()=>{alive=false}},[]);
+ const edit=(idea)=>{setSelected(idea?.id||null);setDraft(idea?{...idea,items:[...(idea.items||[])]}:empty());setError('')};
+ const save=async()=>{if(!draft?.title.trim())return setError('Въведи име на почивката.');setBusy(true);setError('');try{const result=await req('/safe/planner','POST',{...draft,id:selected||null});const rows=await refresh();const saved=rows.find(x=>x.id===result.id);if(saved){setSelected(saved.id);setDraft({...saved,items:[...(saved.items||[])]})}}catch(e){setError(String(e.message||e))}finally{setBusy(false)}};
+ const remove=async()=>{if(!selected||!window.confirm('Да изтрия ли тази идея от Планера?'))return;setBusy(true);try{await req('/safe/planner/'+encodeURIComponent(selected),'DELETE');await refresh();setDraft(null);setSelected(null);setError('')}catch(e){setError(String(e.message||e))}finally{setBusy(false)}};
+ const addItem=()=>{const amount=Number(String(item.amount).replace(',','.'));if(!item.title.trim()||!Number.isFinite(amount)||amount<0)return setError('Въведи описание и валидна сума.');setDraft(d=>({...d,items:[...d.items,{...item,id:crypto.randomUUID(),amount,title:item.title.trim()}]}));setItem({title:'',category:'Нощувки/Хотел',amount:'',note:''});setError('')};
+ const total=(draft?.items||[]).reduce((sum,x)=>sum+Number(x.amount||0),0);
+ const moneyP=(n)=>new Intl.NumberFormat('bg-BG',{style:'currency',currency:'EUR'}).format(n);
+ return <div className="overlay" onClick={onClose}><section className="dialog p101-planner" role="dialog" aria-modal="true" aria-label="Планер" onClick={e=>e.stopPropagation()}>
+ <div className="dialoghead"><h3>🗓️ Планер</h3><button type="button" className="ghost" onClick={onClose}>✕</button></div>
+ {!draft?<><p className="muted">Общи идеи за почивки · запазват се в Neon и се виждат от двата профила.</p><button type="button" onClick={()=>edit(null)}>＋ Нова идея</button><div className="p101-list">{ideas.map(idea=><button type="button" key={idea.id} onClick={()=>edit(idea)}><span><b>{idea.title}</b><small>{idea.start_date||'Без дати'} · {(idea.items||[]).length} разхода</small></span><strong>{moneyP((idea.items||[]).reduce((n,x)=>n+Number(x.amount||0),0))}</strong></button>)}</div>{!ideas.length&&<p className="muted">Още няма идеи. Започни с хотелска оферта.</p>}</>:
+ <><button type="button" className="ghost" onClick={()=>{setDraft(null);setSelected(null);setError('')}}>← Всички идеи</button>
+ <label>Име на почивката<input maxLength={100} value={draft.title} onChange={e=>setDraft(d=>({...d,title:e.target.value}))} placeholder="Например Австрия 2027"/></label>
+ <div className="p101-dates"><label>От<input type="date" value={draft.start_date||''} onChange={e=>setDraft(d=>({...d,start_date:e.target.value}))}/></label><label>До<input type="date" value={draft.end_date||''} onChange={e=>setDraft(d=>({...d,end_date:e.target.value}))}/></label></div>
+ <label>Бележки<textarea rows={2} maxLength={2000} value={draft.notes||''} onChange={e=>setDraft(d=>({...d,notes:e.target.value}))} placeholder="Хотел, линк към оферта, идеи…"/></label>
+ <div className="p101-total"><small>ОЧАКВАН БЮДЖЕТ</small><strong>{moneyP(total)}</strong><small>{draft.items.length} планирани разхода</small></div>
+ <h4>Разходи и оферти</h4>{draft.items.map((x,i)=><div className="p101-expense" key={x.id||i}><span><b>{x.title}</b><small>{x.category}{x.note?' · '+x.note:''}</small></span><strong>{moneyP(x.amount)}</strong><button type="button" className="ghost" aria-label="Премахни разход" onClick={()=>setDraft(d=>({...d,items:d.items.filter((_,j)=>j!==i)}))}>✕</button></div>)}
+ <div className="p101-add"><label>Разход / оферта<input value={item.title} onChange={e=>setItem(v=>({...v,title:e.target.value}))} placeholder="Хотел, гориво, винетка…"/></label><div className="p101-dates"><label>Категория<select value={item.category} onChange={e=>setItem(v=>({...v,category:e.target.value}))}>{PLANNER_CATEGORIES_P101.map(c=><option key={c}>{c}</option>)}</select></label><label>Сума (€)<input type="text" inputMode="decimal" value={item.amount} onChange={e=>setItem(v=>({...v,amount:e.target.value}))} placeholder="0,00"/></label></div><label>Бележка / линк<input value={item.note} onChange={e=>setItem(v=>({...v,note:e.target.value}))}/></label><button type="button" className="outline" onClick={addItem}>＋ Добави към плана</button></div>
+ <div className="p101-actions"><button type="button" disabled={busy} onClick={save}>{busy?'Записвам…':'💾 Запази в Neon'}</button>{selected&&<button type="button" className="ghost" disabled={busy} onClick={remove}>Изтрий идея</button>}</div><p className="muted">Първи тест: само планиране. Одобрението и прехвърлянето към бюджет по категории ще добавим след проверката. Нищо не се записва като реален разход.</p></>}
+ {error&&<p className="error" role="alert">{error}</p>}</section></div>
+}
+
 const apiBase=import.meta.env.VITE_API_URL||'http://localhost:8000';
 
 // P99.21: Do not leave the login screen waiting indefinitely for an external service.
@@ -3012,6 +3041,7 @@ function App(){
  const [placeEditor,setPlaceEditor]=useState(null);
  const [placeCursor,setPlaceCursor]=useState(0);
  const [comparisonOpen,setComparisonOpen]=useState(false);
+ const [plannerOpenP101,setPlannerOpenP101]=useState(false);
  const [readOnly,setReadOnly]=useState(true);
  const [testWriteArmed,setTestWriteArmed]=useState(false);
  const [backupHealth,setBackupHealth]=useState({status:'idle',items:[],message:''});
@@ -3989,7 +4019,7 @@ html[data-pixelapp-skin="standard"] .p9916-library{--places-bg:#192a37;--places-
    </>:<p className="muted">{favoriteLibraryCombined.length?'Няма места по избраните филтри.':'Все още няма запазени места за показване.'}</p>)}
   </div>
  </section>
- <div className="p39-compare-section"><div className="p39-compare-section-title">ОЩЕ ЗА ТВОИТЕ ПРИКЛЮЧЕНИЯ</div><button type="button" className="p38-compare-launch" onClick={()=>setComparisonOpen(true)}>📊 <span><b>Сравнение на пътуванията</b></span><span aria-hidden="true">›</span></button></div>
+ <div className="p39-compare-section"><div className="p39-compare-section-title">ОЩЕ ЗА ТВОИТЕ ПРИКЛЮЧЕНИЯ</div><button type="button" className="p38-compare-launch" onClick={()=>setComparisonOpen(true)}>📊 <span><b>Сравнение на пътуванията</b></span><span aria-hidden="true">›</span></button><button type="button" className="p38-compare-launch" onClick={()=>setPlannerOpenP101(true)}>🗓️ <span><b>Планер за почивки</b></span><span aria-hidden="true">›</span></button></div>
  </>: <>{chosen&&<>
  {current===p963CanaryId&&!p962Busy&&!(p962Preview?.tripId===current&&p962Preview.writeEnabled===true)&&<div className="travel-card" style={{padding:12,marginBottom:10}}>
  <strong>{current===p963CanaryId?(p962Preview?.writeEnabled?'⚡ Livigno · Neon':'⚡ P96.3 · Livigno от Neon'):'⚡ P96.2 · Проверен Neon преглед'}</strong>
@@ -4030,7 +4060,8 @@ html[data-pixelapp-skin="standard"] .p9916-library{--places-bg:#192a37;--places-
   return editor;
  })()}
 
-  {(modal==='owned-expenses'||modal==='owned-budget')&&current&&current!==p963CanaryId&&!p980Sources.active.includes(current)&&reactOwnedTrips.includes(current)&&<TestFinancePreview key={current+'-'+(selectedExpenseAction?.expense?.description||'')+'-'+(selectedExpenseAction?.action||'')} initialExpense={modal==='owned-expenses'?selectedExpenseAction?.expense:null} initialAction={selectedExpenseAction?.action||'edit'} expensesOnly={modal==='owned-expenses'} tripName={trips.find(t=>t.id===current)?.name||current} carTrip={trips.find(t=>t.id===current)?.settings?.car_trip==='Да'} onFuelPreflight={()=>req(`/safe/fuel-preflight/${encodeURIComponent(current)}`)} onFuelSave={payload=>req(`/safe/fuel/${encodeURIComponent(current)}`,'POST',payload)} onMissedFuelSave={payload=>req(`/safe/missed-fuel/${encodeURIComponent(current)}`,'POST',payload)} onClose={()=>{setModal('');setSelectedExpenseAction(null)}} onPreflight={()=>req(`/safe/trip-finance-preflight/${encodeURIComponent(current)}`)} onSave={payload=>req(`/safe/trip-finance/${encodeURIComponent(current)}`,'POST',payload)} onSaved={()=>refreshAfterWrite(current)}/>}
+  {plannerOpenP101&&<PlannerP101 req={req} onClose={()=>setPlannerOpenP101(false)}/>}
+ {(modal==='owned-expenses'||modal==='owned-budget')&&current&&current!==p963CanaryId&&!p980Sources.active.includes(current)&&reactOwnedTrips.includes(current)&&<TestFinancePreview key={current+'-'+(selectedExpenseAction?.expense?.description||'')+'-'+(selectedExpenseAction?.action||'')} initialExpense={modal==='owned-expenses'?selectedExpenseAction?.expense:null} initialAction={selectedExpenseAction?.action||'edit'} expensesOnly={modal==='owned-expenses'} tripName={trips.find(t=>t.id===current)?.name||current} carTrip={trips.find(t=>t.id===current)?.settings?.car_trip==='Да'} onFuelPreflight={()=>req(`/safe/fuel-preflight/${encodeURIComponent(current)}`)} onFuelSave={payload=>req(`/safe/fuel/${encodeURIComponent(current)}`,'POST',payload)} onMissedFuelSave={payload=>req(`/safe/missed-fuel/${encodeURIComponent(current)}`,'POST',payload)} onClose={()=>{setModal('');setSelectedExpenseAction(null)}} onPreflight={()=>req(`/safe/trip-finance-preflight/${encodeURIComponent(current)}`)} onSave={payload=>req(`/safe/trip-finance/${encodeURIComponent(current)}`,'POST',payload)} onSaved={()=>refreshAfterWrite(current)}/>}
   {modal==='test-finance'&&<TestFinancePreview onClose={()=>setModal('')} onPreflight={()=>req('/safety/test-finance-preflight')} onSave={payload=>req('/safety/test-finance','POST',payload)} onSaved={()=>reload()}/> }
  {modal==='edit-test-trip'&&<TestTripEditPreview onClose={()=>setModal('')} onPreflight={()=>req('/safety/test-trip-edit-preflight')} onEdit={payload=>req('/safety/test-trip-edit','POST',payload)} onSaved={()=>reload()}/> }
  {modal==='regular-new-trip'&&<RegularNewTrip trips={trips} onClose={()=>setModal('')} onPreflight={()=>req('/safe/new-trip-preflight')} onCreate={payload=>req('/safe/new-trip','POST',payload)} onSaved={async()=>{await reload();setModal('');}}/>}
