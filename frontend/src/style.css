@@ -3515,3 +3515,8 @@ html[data-pixelapp-skin="yellow"] .p101-planner .visual-category{
  box-shadow:none!important;
  outline:none!important;
 }
+
+/* P101.13: yellow planner category tiles: avoid bright border inherited from global theme. */
+html[data-pixelapp-skin="yellow"] .p101-planner .p101-category-summary .visual-category {
+ border:0!important; outline:0!important; box-shadow:inset 0 0 0 1px #464740!important;
+}
