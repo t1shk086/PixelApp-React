@@ -3579,6 +3579,17 @@ function App(){
   }
   return Number.isFinite(total)?total:null;
  })();
+ const chosenRaw=trips.find(x=>x.id===current);
+ const chosen=chosenRaw&&p962Preview?.tripId===current&&p962Preview.writeEnabled===true?{...chosenRaw,settings:p962Preview.detail?.settings||chosenRaw.settings}:chosenRaw;
+ async function run(job){if(readOnly||dataFreshness!=='fresh'){setError('Режим само за четене: промените са изключени, за да пазим данните.');return;}setError('');try{await job();await reload();setModal('')}catch(e){setError(String(e.message))}}
+ const comparisonLoader=React.useCallback(async id=>{
+  if(id===newTestTripId||id===p963CanaryId||p980Sources.active.includes(id)){
+   const d=await managedRead(id);
+   if(!d?.ok||d.trip_id!==id||d.records?.settings?.length!==1||(id!==newTestTripId&&id!==p963CanaryId&&(d.source_mode!=='neon_primary_active'||d.write_enabled!==true)))throw Error('Neon не е потвърден за сравнение.');
+   const r=d.records;return {settings:r.settings[0],expenses:r.expenses||[],budgets:r.budgets||[],tasks:r.tasks||[],points:r.points||[],categories:r.categories||[]};
+  }
+  return req(`/trips/${encodeURIComponent(id)}`);
+ },[key,p980Sources.active.join('|')]);
  // P101.14: Completed-trip mileage uses each trip's authoritative details,
  // including Neon-managed trips, instead of the legacy-only /dashboard total.
  const [completedKmSummary,setCompletedKmSummary]=useState(null);
@@ -3609,17 +3620,7 @@ function App(){
   })();
   return()=>{cancelled=true};
  },[key,trips,comparisonLoader]);
- const chosenRaw=trips.find(x=>x.id===current);
- const chosen=chosenRaw&&p962Preview?.tripId===current&&p962Preview.writeEnabled===true?{...chosenRaw,settings:p962Preview.detail?.settings||chosenRaw.settings}:chosenRaw;
- async function run(job){if(readOnly||dataFreshness!=='fresh'){setError('Режим само за четене: промените са изключени, за да пазим данните.');return;}setError('');try{await job();await reload();setModal('')}catch(e){setError(String(e.message))}}
- const comparisonLoader=React.useCallback(async id=>{
-  if(id===newTestTripId||id===p963CanaryId||p980Sources.active.includes(id)){
-   const d=await managedRead(id);
-   if(!d?.ok||d.trip_id!==id||d.records?.settings?.length!==1||(id!==newTestTripId&&id!==p963CanaryId&&(d.source_mode!=='neon_primary_active'||d.write_enabled!==true)))throw Error('Neon не е потвърден за сравнение.');
-   const r=d.records;return {settings:r.settings[0],expenses:r.expenses||[],budgets:r.budgets||[],tasks:r.tasks||[],points:r.points||[],categories:r.categories||[]};
-  }
-  return req(`/trips/${encodeURIComponent(id)}`);
- },[key,p980Sources.active.join('|')]);
+
  async function connect(e){
   e.preventDefault();if(authBusy)return;setAuthError('');
   if(authMode==='accounts'){
