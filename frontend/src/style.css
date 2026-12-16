@@ -3484,3 +3484,12 @@ html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entry b,
 html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entry strong,
 html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entry small{color:#faf8f0!important;}
 html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entry-actions button{background:#333431!important;color:#faf8f0!important;border-color:#55554d!important;}
+
+/* P101.11: soften only the bright outlines of Planner cards on Yellow Night. */
+html[data-pixelapp-skin="yellow"] .p101-planner .p101-group,
+html[data-pixelapp-skin="yellow"] .p101-planner .visual-category{
+ border-color:#45453f!important;
+}
+html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entry{
+ border-top-color:#3e403d!important;
+}
