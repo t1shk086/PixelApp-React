@@ -3579,6 +3579,36 @@ function App(){
   }
   return Number.isFinite(total)?total:null;
  })();
+ // P101.14: Completed-trip mileage uses each trip's authoritative details,
+ // including Neon-managed trips, instead of the legacy-only /dashboard total.
+ const [completedKmSummary,setCompletedKmSummary]=useState(null);
+ useEffect(()=>{
+  let cancelled=false;
+  if(!key||!Array.isArray(trips)||!trips.length){setCompletedKmSummary(null);return()=>{cancelled=true}};
+  setCompletedKmSummary(null);
+  (async()=>{
+   let total=0,failed=0;
+   // Limit concurrent requests to avoid overloading Render on first load.
+   for(let i=0;i<trips.length;i+=3){
+    const batch=await Promise.allSettled(trips.slice(i,i+3).map(t=>comparisonLoader(t.id)));
+    if(cancelled)return;
+    batch.forEach((result,j)=>{
+     if(result.status!=='fulfilled'){failed++;return}
+     const detail=result.value||{},s=detail.settings||{};
+     // Count only explicitly completed trips, never merely past end dates.
+     const done=String(s.trip_finished||'').trim().toLowerCase()==='да'||Number(s.end_km||0)>0;
+     if(!done)return;
+     const start=Number(s.start_km),end=Number(s.end_km);
+     if(Number.isFinite(start)&&Number.isFinite(end)&&end>start){total+=end-start;return}
+     const rows=detail.expenses||[];
+     const last=Math.max(0,...rows.filter(r=>r.type==='expense').map(r=>Number(r.current_km)||0));
+     if(Number.isFinite(start)&&last>start)total+=last-start;
+    });
+   }
+   if(!cancelled)setCompletedKmSummary(failed?null:Math.round(total*10)/10);
+  })();
+  return()=>{cancelled=true};
+ },[key,trips,comparisonLoader]);
  const chosenRaw=trips.find(x=>x.id===current);
  const chosen=chosenRaw&&p962Preview?.tripId===current&&p962Preview.writeEnabled===true?{...chosenRaw,settings:p962Preview.detail?.settings||chosenRaw.settings}:chosenRaw;
  async function run(job){if(readOnly||dataFreshness!=='fresh'){setError('Режим само за четене: промените са изключени, за да пазим данните.');return;}setError('');try{await job();await reload();setModal('')}catch(e){setError(String(e.message))}}
@@ -3963,7 +3993,7 @@ function App(){
  <style>{`.p9917-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:9px;margin:12px 0}.p9917-counts{display:flex;gap:14px;font-size:12px;opacity:.83}.p9917-counts b{font-size:18px;margin-right:4px}.p9917-switch{display:flex;padding:3px;border-radius:12px;background:rgba(96,125,145,.2);gap:3px}.p9917-switch button{border:0!important;background:transparent!important;color:inherit!important;box-shadow:none!important;padding:8px 11px!important;border-radius:9px!important;font-size:12px!important}.p9917-switch button.active{background:rgba(74,180,219,.28)!important;box-shadow:inset 0 0 0 1px rgba(85,194,232,.55)!important}.p9917-map-block{border:1px solid var(--line,#415466);border-radius:16px;overflow:hidden;background:#1c3041}.p9917-map{height:clamp(260px,48vw,420px);width:100%;z-index:0}.p9917-map-hint{font-size:11px;padding:8px 12px;margin:0;color:#bed0df;background:#243745}.p9917-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:11px;margin-top:12px}.p9917-strip{display:flex;overflow:auto;gap:10px;margin-top:12px;padding-bottom:9px;scroll-snap-type:x proximity}.p9917-card{border:1px solid var(--line,#415466)!important;background:rgba(120,145,160,.08)!important;color:inherit!important;border-radius:15px!important;min-width:0;padding:0!important;display:flex;flex-direction:column;overflow:hidden;text-align:left!important;box-shadow:none!important;cursor:pointer;scroll-snap-align:start}.p9917-strip .p9917-card{min-width:185px;width:185px;flex:none}.p9917-card.p9917-selected{border-color:#65c9ed!important;box-shadow:0 0 0 1px #65c9ed55!important}.p9917-card-visual{height:83px;width:100%;display:flex;align-items:center;justify-content:center;position:relative;background:linear-gradient(135deg,#173d50,#335a6b 53%,#214057);color:#82daf3}.p9917-card:nth-child(3n+2) .p9917-card-visual{background:linear-gradient(135deg,#233958,#455c78,#243f59)}.p9917-card:nth-child(3n+3) .p9917-card-visual{background:linear-gradient(135deg,#304a47,#52716a,#304f5b)}.p9917-number{position:absolute;top:10px;left:12px;font-size:12px;letter-spacing:1px;font-weight:700;color:#d4e5ef}.p9917-heart{position:absolute;top:9px;right:12px;color:#ff9eaf;font-size:18px}.p9917-card-info{display:flex;flex-direction:column;gap:5px;padding:11px;min-width:0;width:100%;box-sizing:border-box}.p9917-card-info strong{font-size:13px;line-height:1.3;overflow-wrap:anywhere}.p9917-card-info small{font-size:11px;opacity:.72;overflow-wrap:anywhere}.p9917-coords{font-size:10px;opacity:.55}.p9917-detail{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:13px;margin-top:9px;border:1px solid rgba(101,201,237,.37);background:rgba(101,201,237,.08);border-radius:13px}.p9917-detail>div{display:flex;flex-direction:column;gap:4px;min-width:0}.p9917-detail small{font-size:10px;letter-spacing:.8px;opacity:.68}.p9917-detail strong{font-size:15px;overflow-wrap:anywhere}.p9917-detail span{font-size:11px;opacity:.75}.p9917-detail a{border-radius:10px;padding:10px 12px;background:rgba(77,171,207,.2);font-size:12px;color:inherit;text-decoration:none}@media(max-width:440px){.p9917-toolbar{align-items:flex-start}.p9917-counts{width:100%}.p9917-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.p9917-strip .p9917-card{width:160px;min-width:160px}.p9917-map{height:300px}.p9917-card-visual{height:70px}}`}</style>
  <div className="p9162-home-insights">
  <LatestActivityCard activity={neonLatest}/>
- <div className="home-extra"><div className="home-extra-title">📊 БЪРЗ ПОГЛЕД</div><div className="home-stats"><div><strong>{dashboard?.trips??trips.length}</strong><small>ПЪТУВАНИЯ</small></div><div><strong>{p983HomeSpent===null?'…':money(p983HomeSpent)}</strong><small>РАЗХОДИ</small></div><div><strong>{Number(dashboard?.km||0).toLocaleString('bg-BG')}</strong><small>КМ</small></div></div></div>
+ <div className="home-extra"><div className="home-extra-title">📊 БЪРЗ ПОГЛЕД</div><div className="home-stats"><div><strong>{dashboard?.trips??trips.length}</strong><small>ПЪТУВАНИЯ</small></div><div><strong>{p983HomeSpent===null?'…':money(p983HomeSpent)}</strong><small>РАЗХОДИ</small></div><div><strong>{completedKmSummary===null?'…':completedKmSummary.toLocaleString('bg-BG')}</strong><small>КМ</small></div></div></div>
  </div>
 
  <style>{`.p9918-scopes{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.p9918-scopes button{padding:9px 13px!important;font-size:12px!important;border-radius:12px!important;background:rgba(120,145,160,.10)!important;color:inherit!important;border:1px solid var(--line,#415466)!important}.p9918-scopes button.active{border-color:#65c9ed!important;background:rgba(101,201,237,.17)!important}.p9917-strip{scrollbar-width:thin}.p9917-heart:empty{display:none}`}</style>
