@@ -3379,7 +3379,7 @@ html[data-pixelapp-skin="standard"] .p9999-real-preview .p100-show-more {
 .p101-planner .visual-category{background:var(--p101-category-bg,#f3f6f9)!important;color:var(--p101-category-text,#243240)!important;border:1px solid var(--p101-category-border,#dce5eb)!important;box-shadow:0 2px 6px rgba(0,0,0,.06)}
 .p101-planner .visual-category-head strong{color:inherit!important}
 .p101-planner .visual-category-bar{background:var(--p101-category-track,#293541)!important}
-html[data-pixelapp-skin="standard"] .p101-planner,html[data-pixelapp-skin="yellow"] .p101-planner{--p101-category-bg:#f5f8fa;--p101-category-text:#243240;--p101-category-border:#dce5eb;--p101-category-track:#34404d}
+html[data-pixelapp-skin="yellow"] .p101-planner{--p101-category-bg:#f5f8fa;--p101-category-text:#243240;--p101-category-border:#dce5eb;--p101-category-track:#34404d}
 html[data-pixelapp-skin="graphite"] .p101-planner,html[data-pixelapp-skin="blackgrey"] .p101-planner,html[data-pixelapp-skin="obsidian"] .p101-planner,html[data-pixelapp-skin="liquid"] .p101-planner,html[data-pixelapp-skin="slate"] .p101-planner,html[data-pixelapp-skin="ocean"] .p101-planner{--p101-category-bg:var(--surface-2,#1e2b35);--p101-category-text:var(--text,#edf5fc);--p101-category-border:var(--border,#3d4d59);--p101-category-track:#33414c}
 .p101-expense-swipe{position:relative;overflow:hidden;border-radius:12px;margin:8px 0;isolation:isolate;background:var(--surface-2,#20303d)}
 .p101-expense-actions{position:absolute;inset:0 0 0 auto;display:flex;align-items:stretch;justify-content:flex-end;width:154px;gap:3px;padding:3px}
@@ -3409,19 +3409,12 @@ html[data-pixelapp-skin="graphite"] .p101-planner,html[data-pixelapp-skin="black
 
 /* P101.6: Keep expanded planner rows and budget readable on light skins.
    Scope strictly to the planner; dark skins keep their own palette. */
-html[data-pixelapp-skin="standard"] .p101-planner .p101-group-entries,
 html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entries{background:#f5f8fa!important;color:#243240!important;}
-html[data-pixelapp-skin="standard"] .p101-planner .p101-group-entry,
 html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entry{background:transparent!important;color:#243240!important;border-color:#dce5eb!important;}
-html[data-pixelapp-skin="standard"] .p101-planner .p101-group-entry b,
-html[data-pixelapp-skin="standard"] .p101-planner .p101-group-entry strong,
-html[data-pixelapp-skin="standard"] .p101-planner .p101-group-entry small,
 html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entry b,
 html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entry strong,
 html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entry small{color:#243240!important;}
-html[data-pixelapp-skin="standard"] .p101-planner .p101-total,
 html[data-pixelapp-skin="yellow"] .p101-planner .p101-total{background:#f5f8fa!important;color:#243240!important;border-color:#dce5eb!important;}
-html[data-pixelapp-skin="standard"] .p101-planner .p101-total *,
 html[data-pixelapp-skin="yellow"] .p101-planner .p101-total *{color:#243240!important;}
 
 /* P101.7: Slate is a LIGHT skin. Previous planner rules accidentally
@@ -3441,4 +3434,34 @@ html[data-pixelapp-skin="slate"] .p101-planner .p101-group-entry *,
 html[data-pixelapp-skin="slate"] .p101-planner .p101-group-head *{color:#20313e!important;}
 html[data-pixelapp-skin="slate"] .p101-planner .p101-group-entry-actions button{
  background:#f7fafc!important;color:#20313e!important;border-color:#c9d6df!important;
+}
+
+/* P101.8: Standard is the original DARK theme. Use its own skin tokens,
+   never the light Slate/Yellow palette. Scoped to Planner only. */
+html[data-pixelapp-skin="standard"] .p101-planner{
+ --p101-category-bg:var(--skin-surface2,var(--surface-2,#1b2b36));
+ --p101-category-text:var(--skin-text,var(--text,#edf5fc));
+ --p101-category-border:var(--skin-border,var(--border,#405565));
+ --p101-category-track:#344551;
+}
+html[data-pixelapp-skin="standard"] .p101-planner .p101-total,
+html[data-pixelapp-skin="standard"] .p101-planner .p101-group,
+html[data-pixelapp-skin="standard"] .p101-planner .p101-group-entries{
+ background:var(--p101-category-bg)!important;
+ color:var(--p101-category-text)!important;
+ border-color:var(--p101-category-border)!important;
+}
+html[data-pixelapp-skin="standard"] .p101-planner .p101-group-entry{
+ background:transparent!important;color:var(--p101-category-text)!important;
+ border-color:var(--p101-category-border)!important;
+}
+html[data-pixelapp-skin="standard"] .p101-planner .p101-total *,
+html[data-pixelapp-skin="standard"] .p101-planner .p101-group-head *,
+html[data-pixelapp-skin="standard"] .p101-planner .p101-group-entry *{
+ color:var(--p101-category-text)!important;
+}
+html[data-pixelapp-skin="standard"] .p101-planner .p101-group-entry-actions button{
+ background:var(--skin-tile,var(--p101-category-bg))!important;
+ color:var(--p101-category-text)!important;
+ border-color:var(--p101-category-border)!important;
 }
