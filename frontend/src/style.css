@@ -3475,3 +3475,12 @@ html[data-pixelapp-skin="yellow"] .p101-planner .p101-total{
 html[data-pixelapp-skin="yellow"] .p101-planner .p101-total *{
  color:var(--skin-text,#faf8f0)!important;
 }
+
+/* P101.10: Yellow Night is dark also in expanded expense details.
+   Override obsolete P101.6 light-yellow rules; keep other skins untouched. */
+html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entries{background:#252627!important;color:#faf8f0!important;}
+html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entry{background:transparent!important;color:#faf8f0!important;border-color:#494942!important;}
+html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entry b,
+html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entry strong,
+html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entry small{color:#faf8f0!important;}
+html[data-pixelapp-skin="yellow"] .p101-planner .p101-group-entry-actions button{background:#333431!important;color:#faf8f0!important;border-color:#55554d!important;}
