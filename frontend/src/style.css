@@ -3423,3 +3423,22 @@ html[data-pixelapp-skin="standard"] .p101-planner .p101-total,
 html[data-pixelapp-skin="yellow"] .p101-planner .p101-total{background:#f5f8fa!important;color:#243240!important;border-color:#dce5eb!important;}
 html[data-pixelapp-skin="standard"] .p101-planner .p101-total *,
 html[data-pixelapp-skin="yellow"] .p101-planner .p101-total *{color:#243240!important;}
+
+/* P101.7: Slate is a LIGHT skin. Previous planner rules accidentally
+   grouped it with dark themes. Override only planner surfaces. */
+html[data-pixelapp-skin="slate"] .p101-planner{
+ --p101-category-bg:#edf3f7;--p101-category-text:#20313e;
+ --p101-category-border:#c9d6df;--p101-category-track:#34404d;
+}
+html[data-pixelapp-skin="slate"] .p101-planner .p101-total,
+html[data-pixelapp-skin="slate"] .p101-planner .p101-group,
+html[data-pixelapp-skin="slate"] .p101-planner .p101-group-entries,
+html[data-pixelapp-skin="slate"] .p101-planner .p101-group-entry{
+ background:#edf3f7!important;color:#20313e!important;border-color:#c9d6df!important;
+}
+html[data-pixelapp-skin="slate"] .p101-planner .p101-total *,
+html[data-pixelapp-skin="slate"] .p101-planner .p101-group-entry *,
+html[data-pixelapp-skin="slate"] .p101-planner .p101-group-head *{color:#20313e!important;}
+html[data-pixelapp-skin="slate"] .p101-planner .p101-group-entry-actions button{
+ background:#f7fafc!important;color:#20313e!important;border-color:#c9d6df!important;
+}
