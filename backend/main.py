@@ -3068,7 +3068,7 @@ def neon_test_backup():
                     sandbox = [{'trip_id':a,'item_id':b,'title':c,'done':d,'version':e} for a,b,c,d,e in cur.fetchall()]
             conn.rollback()
         document = {'format':'pixelapp-neon-test-backup','schema_version':1,
-                    'created_utc':datetime.now(timezone.utc).isoformat(),
+                    'created_utc':datetime.now(__import__("datetime").timezone.utc).isoformat(),
                     'tables':{'staged_drive_tasks_9193':staged,'sandbox_tasks_9194':sandbox},
                     'note':'TEST/staging only. Not a full PixelApp backup. No automatic restore.'}
         data=json.dumps(document,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode('utf-8')
@@ -3593,7 +3593,7 @@ def p927_workspace_backup(trip_id: str):
     service=drive_service()
     if service is None:raise HTTPException(503,'Drive не е свързан. Няма архив.')
     doc=_p927_archive_document(trip_id)
-    doc['created_utc']=datetime.now(timezone.utc).isoformat()
+    doc['created_utc']=datetime.now(__import__("datetime").timezone.utc).isoformat()
     raw=json.dumps(doc,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode('utf-8')
     digest=hashlib.sha256(raw).hexdigest()
     try:
@@ -6348,6 +6348,10 @@ def planner_save_p101(payload:PlannerIdeaP101):
         with conn.cursor() as cur:
             _planner_schema_p101(cur)
             if payload.id:
+                cur.execute('SELECT payload FROM pixelapp_planner_p101 WHERE id=%s FOR UPDATE',(idea_id,))
+                previous=cur.fetchone()
+                if previous and previous[0].get('approved_trip_id'):
+                    raise HTTPException(409,'Одобреният план не може да се редактира.')
                 cur.execute('UPDATE pixelapp_planner_p101 SET payload=%s,updated_at=NOW() WHERE id=%s',(Jsonb(data),idea_id))
                 if cur.rowcount!=1: raise HTTPException(404,'Идеята не е намерена.')
             else:
@@ -6355,11 +6359,87 @@ def planner_save_p101(payload:PlannerIdeaP101):
         conn.commit()
     return {'ok':True,'id':idea_id}
 
+# P102: Atomic approval. One transaction creates the trip, category budgets and approval marker.
+class PlannerApprovalP102(BaseModel):
+    car_trip: bool
+    start_km: int | None = Field(default=None, ge=0, le=9999999)
+
+@app.post('/safe/planner/{idea_id}/approve', dependencies=[Depends(authorize)])
+def planner_approve_p102(idea_id: str, payload: PlannerApprovalP102):
+    if not NEW_TRIPS_ENABLED:
+        raise HTTPException(423, 'Създаването на пътувания е изключено.')
+    if not payload.car_trip and payload.start_km not in (None, 0):
+        raise HTTPException(422, 'За пътуване без автомобил не се въвежда километраж.')
+    from psycopg.types.json import Jsonb
+    from decimal import Decimal, ROUND_HALF_UP
+    with _neon_demo_connection() as conn:
+        with conn.cursor() as cur:
+            _planner_schema_p101(cur)
+            _p932_schema(cur)
+            _p970_cutover_schema(cur)
+            cur.execute("""CREATE TABLE IF NOT EXISTS pixelapp_neon_new_trips (
+                trip_id TEXT PRIMARY KEY REFERENCES pixelapp_p932_workspaces(trip_id),
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+            cur.execute('SELECT payload FROM pixelapp_planner_p101 WHERE id=%s FOR UPDATE', (idea_id,))
+            found=cur.fetchone()
+            if not found: raise HTTPException(404, 'Планът не е намерен.')
+            idea=dict(found[0])
+            if idea.get('approved_trip_id'):
+                raise HTTPException(409, 'Планът вече е одобрен: '+str(idea['approved_trip_id']))
+            start=idea.get('start_date') or ''
+            end=idea.get('end_date') or ''
+            if not start or not end:
+                raise HTTPException(422, 'Попълни начална и крайна дата на плана.')
+            trip=SafeNewTrip(name=str(idea.get('title') or ''),
+                start_date=datetime.strptime(start,'%Y-%m-%d').strftime('%d.%m.%Y'),
+                end_date=datetime.strptime(end,'%Y-%m-%d').strftime('%d.%m.%Y'),
+                car_trip=payload.car_trip, start_km=payload.start_km or 0,
+                expected_sha256='0'*64)
+            tid=safe_new_trip_id(trip)
+            cur.execute('SELECT 1 FROM pixelapp_p932_workspaces WHERE lower(trip_id)=lower(%s)',(tid,))
+            if cur.fetchone(): raise HTTPException(409,'Вече има пътуване с това име. Преименувай плана преди одобряване.')
+            sums={}
+            for item in idea.get('items',[]):
+                category=str(item.get('category') or 'Други').strip()[:80] or 'Други'
+                amount=Decimal(str(item.get('amount',0)))
+                if not amount.is_finite() or amount<0 or amount>10000000:
+                    raise HTTPException(422,'Невалидна сума в плана.')
+                sums[category]=sums.get(category,Decimal('0'))+amount
+            settings={col:'' for col in COLUMNS['settings']}
+            settings.update({'trip_id':tid,'car_trip':'Да' if payload.car_trip else 'Не',
+                'track_fuel':'Да' if payload.car_trip else 'Добави впоследствие',
+                'start_km':str(payload.start_km or 0),'end_km':'0','manual_fuel':'0',
+                'start_date':trip.start_date,'end_date':trip.end_date,'trip_finished':'Не'})
+            cur.execute('INSERT INTO pixelapp_p932_workspaces(trip_id,source_digest) VALUES(%s,%s)',(tid,'neon-created'))
+            cur.execute('INSERT INTO pixelapp_p932_rows(trip_id,dataset,row_id,row_order,payload) VALUES(%s,%s,%s,%s,%s)',
+                (tid,'settings',uuid.uuid4().hex,0,Jsonb(settings)))
+            for i,(category,amount) in enumerate(sorted(sums.items())):
+                money=amount.quantize(Decimal('0.01'),rounding=ROUND_HALF_UP)
+                cur.execute('INSERT INTO pixelapp_p932_rows(trip_id,dataset,row_id,row_order,payload) VALUES(%s,%s,%s,%s,%s)',
+                    (tid,'budgets',uuid.uuid4().hex,i,Jsonb({'trip_id':tid,'category':category,'budget':str(money)})))
+            for i,category in enumerate(dict.fromkeys([*idea.get('custom_categories',[]),*sums.keys()])):
+                if category not in ('Храна и напитки','Транспорт','Други','Нощувки/Хотел'):
+                    cur.execute('INSERT INTO pixelapp_p932_rows(trip_id,dataset,row_id,row_order,payload) VALUES(%s,%s,%s,%s,%s)',
+                        (tid,'categories',uuid.uuid4().hex,i,Jsonb({'trip_id':tid,'category':str(category)[:80]})))
+            cur.execute('INSERT INTO pixelapp_neon_new_trips(trip_id) VALUES(%s)',(tid,))
+            cur.execute('INSERT INTO pixelapp_p970_cutovers(trip_id,status,source_revision) VALUES(%s,%s,%s)',(tid,'active',1))
+            _p932_backup_schema(cur)
+            cur.execute('INSERT INTO pixelapp_p932_backup_state(trip_id,wanted_revision) VALUES(%s,1)',(tid,))
+            idea['approved_trip_id']=tid
+            idea['approved_at']=datetime.now(__import__("datetime").timezone.utc).isoformat()
+            cur.execute('UPDATE pixelapp_planner_p101 SET payload=%s,updated_at=NOW() WHERE id=%s',(Jsonb(idea),idea_id))
+        conn.commit()
+    return {'ok':True,'trip_id':tid,'budget_total':str(sum(sums.values(),Decimal('0'))),'source':'neon'}
+
 @app.delete('/safe/planner/{idea_id}',dependencies=[Depends(authorize)])
 def planner_delete_p101(idea_id:str):
     with _neon_demo_connection() as conn:
         with conn.cursor() as cur:
             _planner_schema_p101(cur)
+            cur.execute('SELECT payload FROM pixelapp_planner_p101 WHERE id=%s FOR UPDATE',(idea_id,))
+            previous=cur.fetchone()
+            if previous and previous[0].get('approved_trip_id'):
+                raise HTTPException(409,'Одобреният план не може да се изтрива.')
             cur.execute('DELETE FROM pixelapp_planner_p101 WHERE id=%s',(idea_id,))
             if cur.rowcount!=1: raise HTTPException(404,'Идеята не е намерена.')
         conn.commit()
