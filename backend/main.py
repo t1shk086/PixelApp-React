@@ -5404,6 +5404,27 @@ def p9960_trip_management():
         for tid,rev,settings,deletable,brev,bfile,err in data]}
 
 
+class P1021BackupRequest(BaseModel):
+    trip_id: str
+
+@app.post('/safe/neon/trip-management/prepare-backup', dependencies=[Depends(authorize)])
+def p1021_prepare_trip_backup(payload: P1021BackupRequest, background_tasks: BackgroundTasks):
+    # Only trips created in Neon. Never bypass verified backup / gallery checks.
+    _p941_write_allowed(payload.trip_id)
+    with _neon_demo_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute('SELECT 1 FROM pixelapp_neon_new_trips WHERE trip_id=%s', (payload.trip_id,))
+            if not cur.fetchone():
+                raise HTTPException(403, 'Ръчното архивиране тук е само за новосъздадени пътувания.')
+            cur.execute('SELECT revision FROM pixelapp_p932_workspaces WHERE trip_id=%s', (payload.trip_id,))
+            row=cur.fetchone()
+            if not row: raise HTTPException(404, 'Пътуването не е намерено.')
+            _p932_backup_schema(cur)
+            cur.execute('INSERT INTO pixelapp_p932_backup_state(trip_id,wanted_revision) VALUES(%s,%s) ON CONFLICT(trip_id) DO UPDATE SET wanted_revision=GREATEST(pixelapp_p932_backup_state.wanted_revision,excluded.wanted_revision),last_error=NULL', (payload.trip_id,int(row[0])))
+        conn.commit()
+    background_tasks.add_task(_p932_backup_worker,payload.trip_id)
+    return {'ok':True,'message':'Архивирането е стартирано.'}
+
 @app.post('/safe/neon/trip-management', dependencies=[Depends(authorize)])
 def p9960_trip_management_change(change:P9960TripManage,
                                 background_tasks:BackgroundTasks,
@@ -6365,7 +6386,7 @@ class PlannerApprovalP102(BaseModel):
     start_km: int | None = Field(default=None, ge=0, le=9999999)
 
 @app.post('/safe/planner/{idea_id}/approve', dependencies=[Depends(authorize)])
-def planner_approve_p102(idea_id: str, payload: PlannerApprovalP102):
+def planner_approve_p102(idea_id: str, payload: PlannerApprovalP102, background_tasks: BackgroundTasks):
     if not NEW_TRIPS_ENABLED:
         raise HTTPException(423, 'Създаването на пътувания е изключено.')
     if not payload.car_trip and payload.start_km not in (None, 0):
@@ -6429,6 +6450,7 @@ def planner_approve_p102(idea_id: str, payload: PlannerApprovalP102):
             idea['approved_at']=datetime.now(__import__("datetime").timezone.utc).isoformat()
             cur.execute('UPDATE pixelapp_planner_p101 SET payload=%s,updated_at=NOW() WHERE id=%s',(Jsonb(idea),idea_id))
         conn.commit()
+    background_tasks.add_task(_p932_backup_worker, tid)
     return {'ok':True,'trip_id':tid,'budget_total':str(sum(sums.values(),Decimal('0'))),'source':'neon'}
 
 @app.delete('/safe/planner/{idea_id}',dependencies=[Depends(authorize)])
