@@ -884,9 +884,16 @@ def list_trips():
                     cur.execute("""SELECT n.trip_id,r.payload FROM pixelapp_neon_new_trips n
                         JOIN pixelapp_p932_rows r ON r.trip_id=n.trip_id AND r.dataset='settings'""")
                     for tid, setting in cur.fetchall():
-                        if tid not in ids and tid not in archived and not _p9965_deleted_test_alias(tid, deleted_legacy):
-                            result.append({'id':tid,'name':tid.replace('_',' ').rsplit(' __ ',1)[0],
-                                'settings':setting,'budget':0,'spent':0})
+                        # A fresh Neon trip may reuse the title of a historically deleted
+                        # Drive test. Legacy deletion tombstones must never hide a live
+                        # Neon-created trip with an authoritative settings row.
+                        neon_trip={'id':tid,'name':tid.replace('_',' ').rsplit(' __ ',1)[0],
+                            'settings':setting,'budget':0,'spent':0}
+                        existing=next((i for i,t in enumerate(result) if t['id']==tid),None)
+                        if existing is None:
+                            result.append(neon_trip)
+                        else:
+                            result[existing]=neon_trip
         # P99.60: the visible title can change without changing the stable trip_id.
         # All linked rows, backups, gallery folders and legacy references keep their IDs.
         with _neon_demo_connection() as conn:
